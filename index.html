@@ -279,11 +279,30 @@
         .g-2 { color: #991b1b; background: #fee2e2; }
         .g-n { color: #991b1b; background: #fee2e2; font-weight: 700; }
         .g-u { color: #1e40af; background: #e0f2fe; font-weight: 600; }
+        /* н5 / н4 — отсутствовал, но защитил */
+        .g-n5 { color: #166534; background: linear-gradient(135deg, #fee2e2 0%, #dcfce7 55%); font-weight: 700; }
+        .g-n4 { color: #1e40af; background: linear-gradient(135deg, #fee2e2 0%, #dbeafe 55%); font-weight: 700; }
+        .g-n3 { color: #9a3412; background: linear-gradient(135deg, #fee2e2 0%, #ffedd5 55%); font-weight: 700; }
+        .g-n2 { color: #991b1b; background: linear-gradient(135deg, #fecaca 0%, #fee2e2 55%); font-weight: 700; }
+        /* аттестация */
+        .g-att { color: #065f46; background: #a7f3d0; font-weight: 700; }
+        .g-natt { color: #9a3412; background: #fed7aa; font-weight: 700; }
+        /* ниатт — не был, но аттестация есть; нинатт — не был и аттестации нет */
+        .g-niatt { color: #065f46; background: linear-gradient(135deg, #fee2e2 0%, #a7f3d0 55%); font-weight: 700; }
+        .g-ninatt { color: #9a3412; background: linear-gradient(135deg, #fecaca 0%, #fed7aa 55%); font-weight: 700; }
         [data-theme="dark"] .g-5 { color: #86efac; background: #14532d; }
         [data-theme="dark"] .g-4 { color: #93c5fd; background: #1e3a5f; }
         [data-theme="dark"] .g-3 { color: #fdba74; background: #7c2d12; }
         [data-theme="dark"] .g-2, [data-theme="dark"] .g-n { color: #fca5a5; background: #7f1d1d; }
         [data-theme="dark"] .g-u { color: #93c5fd; background: #1e3a5f; }
+        [data-theme="dark"] .g-n5 { color: #86efac; background: linear-gradient(135deg, #7f1d1d, #14532d); }
+        [data-theme="dark"] .g-n4 { color: #93c5fd; background: linear-gradient(135deg, #7f1d1d, #1e3a5f); }
+        [data-theme="dark"] .g-n3 { color: #fdba74; background: linear-gradient(135deg, #7f1d1d, #7c2d12); }
+        [data-theme="dark"] .g-n2 { color: #fca5a5; background: linear-gradient(135deg, #7f1d1d, #450a0a); }
+        [data-theme="dark"] .g-att { color: #6ee7b7; background: #064e3b; }
+        [data-theme="dark"] .g-natt { color: #fdba74; background: #7c2d12; }
+        [data-theme="dark"] .g-niatt { color: #6ee7b7; background: linear-gradient(135deg, #7f1d1d, #064e3b); }
+        [data-theme="dark"] .g-ninatt { color: #fdba74; background: linear-gradient(135deg, #7f1d1d, #7c2d12); }
 
         .student-row-ctrl { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
         .del-icon {
@@ -898,7 +917,15 @@
     }
 
     function getGradeClass(val) {
-        const v = String(val || '').trim().toLowerCase();
+        const v = String(val || '').trim().toLowerCase().replace(/\s+/g, '');
+        // н5 / н4 / н3 / н2 — не был, но защитил практику
+        if (/^н[2-5]$/.test(v)) return 'g-n' + v.slice(1);
+        // аттестация
+        if (v === 'атт') return 'g-att';
+        if (v === 'натт' || v === 'н/атт' || v === 'неатт') return 'g-natt';
+        // не был + аттестация есть / нет
+        if (v === 'ниатт') return 'g-niatt';
+        if (v === 'нинатт' || v === 'нинат') return 'g-ninatt';
         if (v === '5' || v === '+' || v === 'зач') return 'g-5';
         if (v === '4') return 'g-4';
         if (v === '3') return 'g-3';
@@ -928,12 +955,23 @@
     }
 
     function calcStudentPracticeStats(currentSub, stId, datesList) {
-        // Только числовые оценки 2-5 для среднего; «н» = пропуск
+        // Числовые 2–5 → средний; «н» и «н5/н4…» → пропуск; у н5 оценка тоже в средний
         let sum = 0, count = 0, absences = 0;
         (datesList || []).forEach(d => {
-            const val = String((currentSub.grades && currentSub.grades[`${stId}_${d.id}`]) || '').trim().toLowerCase();
+            const val = String((currentSub.grades && currentSub.grades[`${stId}_${d.id}`]) || '').trim().toLowerCase().replace(/\s+/g, '');
             if (!val) return;
+            const nGrade = val.match(/^н([2-5])$/);
+            if (nGrade) {
+                absences += 1;
+                sum += parseInt(nGrade[1], 10);
+                count += 1;
+                return;
+            }
             if (val === 'н') { absences += 1; return; }
+            // не был + атт/без атт — считаем пропуском
+            if (val === 'ниатт' || val === 'нинатт' || val === 'нинат') { absences += 1; return; }
+            // атт / натт в средний не входят
+            if (val === 'атт' || val === 'натт' || val === 'н/атт' || val === 'неатт') return;
             const num = parseFloat(val.replace(',', '.'));
             if (!isNaN(num) && num >= 1 && num <= 5) {
                 sum += num;
