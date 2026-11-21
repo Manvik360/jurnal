@@ -279,11 +279,11 @@
         .g-2 { color: #991b1b; background: #fee2e2; }
         .g-n { color: #991b1b; background: #fee2e2; font-weight: 700; }
         .g-u { color: #1e40af; background: #e0f2fe; font-weight: 600; }
-        /* н5 / н4 — отсутствовал, но защитил */
-        .g-n5 { color: #166534; background: linear-gradient(135deg, #fee2e2 0%, #dcfce7 55%); font-weight: 700; }
-        .g-n4 { color: #1e40af; background: linear-gradient(135deg, #fee2e2 0%, #dbeafe 55%); font-weight: 700; }
-        .g-n3 { color: #9a3412; background: linear-gradient(135deg, #fee2e2 0%, #ffedd5 55%); font-weight: 700; }
-        .g-n2 { color: #991b1b; background: linear-gradient(135deg, #fecaca 0%, #fee2e2 55%); font-weight: 700; }
+        /* н5 / н4 — не был на паре, но сдал задание с этой оценкой */
+        .g-n5 { color: #14532d; background: #bbf7d0; font-weight: 800; box-shadow: inset 3px 0 0 #ef4444; }
+        .g-n4 { color: #1e3a8a; background: #bfdbfe; font-weight: 800; box-shadow: inset 3px 0 0 #ef4444; }
+        .g-n3 { color: #9a3412; background: #fed7aa; font-weight: 800; box-shadow: inset 3px 0 0 #ef4444; }
+        .g-n2 { color: #7f1d1d; background: #fecaca; font-weight: 800; box-shadow: inset 3px 0 0 #ef4444; }
         /* аттестация */
         .g-att { color: #065f46; background: #a7f3d0; font-weight: 700; }
         .g-natt { color: #9a3412; background: #fed7aa; font-weight: 700; }
@@ -295,10 +295,10 @@
         [data-theme="dark"] .g-3 { color: #fdba74; background: #7c2d12; }
         [data-theme="dark"] .g-2, [data-theme="dark"] .g-n { color: #fca5a5; background: #7f1d1d; }
         [data-theme="dark"] .g-u { color: #93c5fd; background: #1e3a5f; }
-        [data-theme="dark"] .g-n5 { color: #86efac; background: linear-gradient(135deg, #7f1d1d, #14532d); }
-        [data-theme="dark"] .g-n4 { color: #93c5fd; background: linear-gradient(135deg, #7f1d1d, #1e3a5f); }
-        [data-theme="dark"] .g-n3 { color: #fdba74; background: linear-gradient(135deg, #7f1d1d, #7c2d12); }
-        [data-theme="dark"] .g-n2 { color: #fca5a5; background: linear-gradient(135deg, #7f1d1d, #450a0a); }
+        [data-theme="dark"] .g-n5 { color: #86efac; background: #14532d; box-shadow: inset 3px 0 0 #f87171; }
+        [data-theme="dark"] .g-n4 { color: #93c5fd; background: #1e3a5f; box-shadow: inset 3px 0 0 #f87171; }
+        [data-theme="dark"] .g-n3 { color: #fdba74; background: #7c2d12; box-shadow: inset 3px 0 0 #f87171; }
+        [data-theme="dark"] .g-n2 { color: #fca5a5; background: #450a0a; box-shadow: inset 3px 0 0 #f87171; }
         [data-theme="dark"] .g-att { color: #6ee7b7; background: #064e3b; }
         [data-theme="dark"] .g-natt { color: #fdba74; background: #7c2d12; }
         [data-theme="dark"] .g-niatt { color: #6ee7b7; background: linear-gradient(135deg, #7f1d1d, #064e3b); }
@@ -376,13 +376,21 @@
         .check-row input { width: auto; }
         .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
 
-        /* Telegram Mini App: меньше прыжков с клавиатурой */
+        /* Telegram Mini App: клавиатура и ввод с первого раза */
         .tg-app input, .tg-app select, .tg-app textarea {
             font-size: 16px !important;
+            -webkit-user-select: text !important;
+            user-select: text !important;
+            touch-action: manipulation;
+            -webkit-touch-callout: default;
         }
         .tg-app #loading-screen {
             min-height: 100vh;
             min-height: var(--tg-viewport-stable-height, 100vh);
+        }
+        .tg-app .login-card {
+            /* без transform — иначе iOS/Telegram глотает первый ввод */
+            transform: none !important;
         }
     </style>
 
@@ -411,8 +419,9 @@
                 <div id="student-login-fields">
                     <div class="form-group">
                         <label>Введите вашу фамилию</label>
-                        <input type="text" id="student-lastname" placeholder="Например: Иванов" autocomplete="username"
-                               inputmode="text" enterkeyhint="done"
+                        <input type="text" id="student-lastname" placeholder="Например: Иванов" autocomplete="off"
+                               autocapitalize="off" autocorrect="off" spellcheck="false"
+                               inputmode="text" enterkeyhint="done" readonly
                                onkeydown="if(event.key==='Enter'){event.preventDefault();loginStudent();}">
                     </div>
                     <button type="button" class="btn" onclick="loginStudent()">Войти в журнал</button>
@@ -422,8 +431,8 @@
             <div id="admin-login-form" style="display: none;">
                 <div class="form-group">
                     <label>Пароль старосты</label>
-                    <input type="password" id="admin-password" placeholder="Введите пароль" autocomplete="current-password"
-                           enterkeyhint="done"
+                    <input type="password" id="admin-password" placeholder="Введите пароль" autocomplete="off"
+                           enterkeyhint="done" readonly
                            onkeydown="if(event.key==='Enter'){event.preventDefault();loginAdmin();}">
                 </div>
                 <button type="button" class="btn" onclick="loginAdmin()">Войти в систему</button>
@@ -783,6 +792,7 @@
         document.getElementById('welcome-subtitle').textContent = "Электронный журнал успеваемости";
         document.getElementById('login-forms').style.display = 'block';
         showRememberedStudentUI();
+        setTimeout(setupKeyboardFix, 50);
     }
 
     function showRememberedStudentUI() {
@@ -853,17 +863,48 @@
         el.style.display = 'block';
     }
 
-    function loginStudent() {
-        const input = document.getElementById('student-lastname').value.trim().toLowerCase();
-        if (!input) return showError("Введите фамилию");
+    function normalizePersonKey(s) {
+        return String(s || '')
+            .toLowerCase()
+            .replace(/ё/g, 'е')
+            .replace(/\s+/g, '')
+            .replace(/[^a-zа-я0-9]/gi, '');
+    }
 
-        const found = (dbData.students || []).find(s => {
-            const parts = s.name.toLowerCase().split(/\s+/);
-            return parts[0] === input || s.name.toLowerCase() === input || s.name.toLowerCase().includes(input);
+    function findStudentsByQuery(queryRaw) {
+        const q = normalizePersonKey(queryRaw);
+        if (!q) return [];
+        const students = dbData.students || [];
+        return students.filter(s => {
+            const full = normalizePersonKey(s.name);
+            const parts = String(s.name || '').toLowerCase().replace(/ё/g, 'е').trim().split(/\s+/).filter(Boolean);
+            const last = normalizePersonKey(parts[0] || '');
+            const first = normalizePersonKey(parts[1] || '');
+            // точное / начало / вхождение по ФИО и фамилии
+            if (full === q || last === q || first === q) return true;
+            if (full.startsWith(q) || last.startsWith(q)) return true;
+            if (q.length >= 2 && (full.includes(q) || last.includes(q))) return true;
+            // одна буква — все с такой первой буквой фамилии
+            if (q.length === 1 && last.startsWith(q)) return true;
+            return false;
         });
+    }
 
-        if (!found) return showError("Студент с такой фамилией не найден в группе 584");
+    function loginStudent() {
+        document.getElementById('login-error').style.display = 'none';
+        const input = document.getElementById('student-lastname').value;
+        if (!String(input || '').trim()) return showError("Введите фамилию");
 
+        const matches = findStudentsByQuery(input);
+        if (matches.length === 0) {
+            return showError("Студент не найден. Проверьте фамилию (е/ё и пробелы не важны)");
+        }
+        if (matches.length > 1) {
+            const names = matches.slice(0, 5).map(s => s.name).join(', ');
+            return showError("Найдено несколько: " + names + (matches.length > 5 ? '…' : '') + ". Уточните фамилию");
+        }
+
+        const found = matches[0];
         currentUser = { role: 'student', student: found };
         sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
         localStorage.setItem(REMEMBER_KEY, JSON.stringify({ id: found.id, name: found.name }));
@@ -916,9 +957,19 @@
         return `${d}.${m}`;
     }
 
+    function normalizeGrade(val) {
+        let v = String(val || '').trim().toLowerCase();
+        // убрать пробелы и частые разделители: н5, н-5, н/5, н_5
+        v = v.replace(/\s+/g, '').replace(/[_\-\/\\.]/g, '');
+        // латинская h вместо кириллической «н»
+        if (/^h[2-5]$/.test(v)) v = 'н' + v.slice(1);
+        if (v === 'h') v = 'н';
+        return v;
+    }
+
     function getGradeClass(val) {
-        const v = String(val || '').trim().toLowerCase().replace(/\s+/g, '');
-        // н5 / н4 / н3 / н2 — не был, но защитил практику
+        const v = normalizeGrade(val);
+        // н5 / н4 / н3 / н2 — не был на паре, но сдал задание с этой оценкой
         if (/^н[2-5]$/.test(v)) return 'g-n' + v.slice(1);
         // аттестация
         if (v === 'атт') return 'g-att';
@@ -931,7 +982,7 @@
         if (v === '3') return 'g-3';
         if (v === '2') return 'g-2';
         if (v === 'н') return 'g-n';
-        if (v === 'у' || v.startsWith('у-')) return 'g-u';
+        if (v === 'у' || v.startsWith('у')) return 'g-u';
         return '';
     }
 
@@ -958,10 +1009,12 @@
         // Числовые 2–5 → средний; «н» и «н5/н4…» → пропуск; у н5 оценка тоже в средний
         let sum = 0, count = 0, absences = 0;
         (datesList || []).forEach(d => {
-            const val = String((currentSub.grades && currentSub.grades[`${stId}_${d.id}`]) || '').trim().toLowerCase().replace(/\s+/g, '');
+            const raw = (currentSub.grades && currentSub.grades[`${stId}_${d.id}`]) || '';
+            const val = normalizeGrade(raw);
             if (!val) return;
             const nGrade = val.match(/^н([2-5])$/);
             if (nGrade) {
+                // не был, но сдал задание — пропуск + оценка в средний
                 absences += 1;
                 sum += parseInt(nGrade[1], 10);
                 count += 1;
@@ -971,8 +1024,8 @@
             // не был + атт/без атт — считаем пропуском
             if (val === 'ниатт' || val === 'нинатт' || val === 'нинат') { absences += 1; return; }
             // атт / натт в средний не входят
-            if (val === 'атт' || val === 'натт' || val === 'н/атт' || val === 'неатт') return;
-            const num = parseFloat(val.replace(',', '.'));
+            if (val === 'атт' || val === 'натт' || val === 'неатт') return;
+            const num = parseFloat(String(raw).replace(',', '.').trim());
             if (!isNaN(num) && num >= 1 && num <= 5) {
                 sum += num;
                 count += 1;
@@ -1747,15 +1800,51 @@
         }
     });
 
-    // Telegram WebApp — фикс клавиатуры и viewport
+    // Фикс ввода с первого раза (iOS + Telegram Mini App)
+    function unlockInput(el) {
+        if (!el) return;
+        el.removeAttribute('readonly');
+        try { el.focus({ preventScroll: false }); } catch (e) { try { el.focus(); } catch (e2) {} }
+    }
+
+    function setupKeyboardFix() {
+        const inputs = document.querySelectorAll('input, textarea');
+        inputs.forEach(inp => {
+            // readonly снимается при касании — иначе TG/iOS часто ест первый ввод
+            if (!inp.hasAttribute('readonly') && (inp.type === 'text' || inp.type === 'password' || inp.tagName === 'TEXTAREA')) {
+                // grade inputs не трогаем readonly
+            }
+            const enable = (e) => {
+                if (inp.classList.contains('grade-input')) return;
+                unlockInput(inp);
+            };
+            inp.addEventListener('touchstart', enable, { passive: true });
+            inp.addEventListener('mousedown', enable);
+            inp.addEventListener('click', enable);
+            inp.addEventListener('focus', () => {
+                if (!inp.classList.contains('grade-input')) {
+                    inp.removeAttribute('readonly');
+                }
+                setTimeout(() => {
+                    try { inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+                }, 50);
+            });
+        });
+    }
+
+    // Telegram WebApp — viewport + клавиатура
     function initTelegramWebApp() {
         try {
-            if (!window.Telegram || !window.Telegram.WebApp) return;
+            if (!window.Telegram || !window.Telegram.WebApp) {
+                setupKeyboardFix();
+                return;
+            }
             const tg = window.Telegram.WebApp;
             tg.ready();
             tg.expand();
             document.body.classList.add('tg-app');
             try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {}
+            try { tg.requestFullscreen && tg.requestFullscreen(); } catch (e) {}
             try {
                 if (tg.viewportStableHeight) {
                     document.documentElement.style.setProperty('--tg-viewport-stable-height', tg.viewportStableHeight + 'px');
@@ -1768,21 +1857,18 @@
                     }
                 } catch (e) {}
             });
-            // Не даём Telegram «съедать» первый тап по input
-            document.addEventListener('focusin', (e) => {
-                const t = e.target;
-                if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) {
-                    setTimeout(() => {
-                        try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (err) {}
-                    }, 100);
-                }
-            }, { passive: true });
             applyTheme(localStorage.getItem(THEME_KEY) || 'light');
+            setupKeyboardFix();
+            // ещё раз после отрисовки форм
+            setTimeout(setupKeyboardFix, 300);
+            setTimeout(setupKeyboardFix, 1000);
         } catch (e) {
             console.warn('Telegram WebApp init', e);
+            setupKeyboardFix();
         }
     }
     initTelegramWebApp();
+    document.addEventListener('DOMContentLoaded', setupKeyboardFix);
 </script>
 </body>
 </html>
