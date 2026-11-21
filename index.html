@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Электронный журнал — Группа 584 (Онлайн)</title>
     <!-- Telegram Web App SDK (опционально) -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -43,14 +43,15 @@
 
     <style>
         :root {
-            --primary: #1d4ed8;
-            --primary-hover: #1e40af;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
             --primary-light: #eff6ff;
-            --bg: #f0f4f8;
+            --bg: #f0f7ff;
+            --bg2: #e8f1fc;
             --card: #ffffff;
             --text: #0f172a;
             --muted: #64748b;
-            --border: #cbd5e1;
+            --border: #cfe0f5;
             --danger: #ef4444;
             --success: #10b981;
             --lecture-bg: #dbeafe;
@@ -59,148 +60,206 @@
             --practice-text: #166534;
             --subgroup-bg: #fef3c7;
             --subgroup-text: #92400e;
+            --header-grad: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 55%, #60a5fa 100%);
+            --shadow: 0 10px 40px -12px rgba(37, 99, 235, 0.18);
+            --shadow-sm: 0 4px 14px rgba(37, 99, 235, 0.08);
+            --input-bg: #ffffff;
+            --table-head: #f1f7ff;
+            --stat-avg-bg: #eff6ff;
+            --stat-abs-bg: #fef2f2;
+        }
+
+        [data-theme="dark"] {
+            --primary: #60a5fa;
+            --primary-hover: #3b82f6;
+            --primary-light: #1e293b;
+            --bg: #0b1220;
+            --bg2: #111827;
+            --card: #151f32;
+            --text: #e8eef9;
+            --muted: #94a3b8;
+            --border: #243247;
+            --danger: #f87171;
+            --success: #34d399;
+            --lecture-bg: #1e3a5f;
+            --lecture-text: #93c5fd;
+            --practice-bg: #14532d;
+            --practice-text: #86efac;
+            --subgroup-bg: #422006;
+            --subgroup-text: #fcd34d;
+            --header-grad: linear-gradient(135deg, #020617 0%, #0f172a 40%, #1e3a8a 100%);
+            --shadow: 0 12px 40px -10px rgba(0, 0, 0, 0.55);
+            --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.35);
+            --input-bg: #0f172a;
+            --table-head: #1a2438;
+            --stat-avg-bg: #1e3a5f;
+            --stat-abs-bg: #3f1d1d;
         }
 
         * { box-sizing: border-box; font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif; }
-        body { margin: 0; background: var(--bg); color: var(--text); }
+        html, body { margin: 0; background: var(--bg); color: var(--text); min-height: 100%; }
+        body {
+            background:
+                radial-gradient(1200px 600px at 10% -10%, rgba(59,130,246,0.12), transparent 60%),
+                radial-gradient(900px 500px at 100% 0%, rgba(37,99,235,0.10), transparent 50%),
+                var(--bg);
+            transition: background 0.25s ease, color 0.25s ease;
+        }
+        [data-theme="dark"] body {
+            background:
+                radial-gradient(1000px 500px at 0% 0%, rgba(59,130,246,0.12), transparent 55%),
+                radial-gradient(800px 400px at 100% 0%, rgba(30,58,138,0.25), transparent 50%),
+                var(--bg);
+        }
 
         #loading-screen {
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            min-height: 100vh; min-height: 100dvh;
+            display: flex; align-items: center; justify-content: center;
+            padding: 20px; padding-bottom: max(20px, env(safe-area-inset-bottom));
+            background: var(--header-grad);
         }
         .login-card {
             background: var(--card);
-            padding: 40px;
-            border-radius: 20px;
-            box-shadow: 0 25px 50px -12px rgba(30, 58, 138, 0.25);
-            width: 100%;
-            max-width: 420px;
+            padding: 36px 32px;
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            width: 100%; max-width: 420px;
+            border: 1px solid var(--border);
+            position: relative;
         }
-        .login-card h1 { margin: 0 0 6px; font-size: 26px; text-align: center; color: #1e3a8a; font-weight: 700; }
-        .login-card p { margin: 0 0 28px; color: var(--muted); text-align: center; font-size: 14px; }
-        .tabs { display: flex; gap: 6px; margin-bottom: 24px; background: var(--primary-light); padding: 5px; border-radius: 12px; }
+        .login-card h1 { margin: 0 0 6px; font-size: 26px; text-align: center; color: var(--primary); font-weight: 800; letter-spacing: -0.02em; }
+        .login-card p { margin: 0 0 24px; color: var(--muted); text-align: center; font-size: 14px; }
+        .theme-fab {
+            position: absolute; top: 14px; right: 14px;
+            width: 40px; height: 40px; border-radius: 12px;
+            border: 1px solid var(--border); background: var(--primary-light);
+            color: var(--primary); cursor: pointer; font-size: 18px;
+            display: flex; align-items: center; justify-content: center;
+            transition: 0.2s;
+        }
+        .theme-fab:hover { transform: scale(1.05); }
+
+        .tabs { display: flex; gap: 6px; margin-bottom: 22px; background: var(--primary-light); padding: 5px; border-radius: 14px; }
         .tab {
             flex: 1; padding: 10px; border: none; background: transparent;
-            border-radius: 9px; cursor: pointer; font-weight: 600; color: var(--muted); transition: all 0.2s;
+            border-radius: 10px; cursor: pointer; font-weight: 600; color: var(--muted); transition: all 0.2s;
         }
-        .tab.active { background: var(--card); color: var(--primary); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
-        .form-group { margin-bottom: 18px; }
-        .form-group label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: #334155; }
+        .tab.active { background: var(--card); color: var(--primary); box-shadow: var(--shadow-sm); }
+
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
         input, select {
-            width: 100%; padding: 12px 14px; border: 1px solid var(--border);
-            border-radius: 10px; font-size: 14px; outline: none; transition: all 0.2s; background: #fff;
+            width: 100%; padding: 13px 14px; border: 1px solid var(--border);
+            border-radius: 12px; font-size: 16px; outline: none; transition: all 0.2s;
+            background: var(--input-bg); color: var(--text);
+            -webkit-appearance: none; appearance: none;
         }
-        input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15); }
+        input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18); }
         .btn {
-            width: 100%; padding: 12px; border: none; border-radius: 10px;
-            background: var(--primary); color: white; font-weight: 600; font-size: 14px;
-            cursor: pointer; transition: background 0.2s, transform 0.1s;
-            box-shadow: 0 4px 12px rgba(29, 78, 216, 0.2);
+            width: 100%; padding: 13px; border: none; border-radius: 12px;
+            background: var(--primary); color: white; font-weight: 700; font-size: 15px;
+            cursor: pointer; transition: 0.2s; box-shadow: 0 6px 18px rgba(37, 99, 235, 0.28);
         }
         .btn:hover { background: var(--primary-hover); }
-        .btn:active { transform: scale(0.99); }
-        .btn-sm { width: auto; padding: 8px 16px; font-size: 13px; box-shadow: none; }
-        .btn-danger { background: var(--danger); box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2); }
-        .btn-danger:hover { background: #dc2626; }
+        .btn:active { transform: scale(0.98); }
+        .btn-sm { width: auto; padding: 8px 14px; font-size: 13px; box-shadow: none; }
+        .btn-danger { background: var(--danger); box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25); }
+        .btn-danger:hover { filter: brightness(0.95); }
         .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); box-shadow: none; }
         .btn-outline:hover { background: var(--primary-light); border-color: var(--primary); color: var(--primary); }
         .error-msg { color: var(--danger); font-size: 13px; margin-top: 12px; text-align: center; display: none; font-weight: 500; }
+        .remembered-box {
+            display: none; margin-bottom: 14px; padding: 12px 14px; border-radius: 12px;
+            background: var(--primary-light); border: 1px solid var(--border);
+        }
+        .remembered-box .name { font-weight: 700; color: var(--primary); }
+        .remembered-box .hint { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
-        #app-screen { display: none; max-width: 1320px; margin: 0 auto; padding: 24px; }
+        #app-screen { display: none; max-width: 1320px; margin: 0 auto; padding: 20px 16px 40px; }
         header {
             display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-            gap: 16px; background: var(--card); padding: 18px 28px; border-radius: 16px;
-            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02); margin-bottom: 24px;
-            border: 1px solid #e2e8f0;
+            gap: 12px; background: var(--card); padding: 16px 22px; border-radius: 18px;
+            box-shadow: var(--shadow-sm); margin-bottom: 18px; border: 1px solid var(--border);
+            backdrop-filter: blur(8px);
         }
-        .header-title { display: flex; align-items: center; gap: 14px; }
-        .header-title h2 { color: #1e3a8a; margin: 0; }
+        .header-title { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .header-title h2 { color: var(--primary); margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
         .badge {
-            padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
-            background: var(--primary-light); color: var(--primary); border: 1px solid #bfdbfe;
+            padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+            background: var(--primary-light); color: var(--primary); border: 1px solid var(--border);
         }
 
-        .subjects-bar {
-            display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 20px;
-        }
+        .subjects-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
         .subj-btn {
-            padding: 10px 18px; border-radius: 12px; border: 1px solid var(--border);
-            background: var(--card); cursor: pointer; font-weight: 500; font-size: 14px;
-            display: flex; align-items: center; gap: 10px; transition: all 0.2s; color: #334155;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+            padding: 9px 16px; border-radius: 12px; border: 1px solid var(--border);
+            background: var(--card); cursor: pointer; font-weight: 600; font-size: 13px;
+            display: flex; align-items: center; gap: 8px; transition: all 0.2s; color: var(--text);
+            box-shadow: var(--shadow-sm);
         }
         .subj-btn:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
-        .subj-btn.active { background: var(--primary); color: white; border-color: var(--primary); box-shadow: 0 4px 10px rgba(29, 78, 216, 0.25); }
-        .subj-type-tag { font-size: 11px; opacity: 0.9; padding: 2px 8px; border-radius: 6px; background: rgba(0,0,0,0.06); }
-        .subj-btn.active .subj-type-tag { background: rgba(255,255,255,0.25); }
+        .subj-btn.active { background: var(--primary); color: white; border-color: var(--primary); box-shadow: 0 6px 16px rgba(37,99,235,0.3); }
+        .subj-type-tag { font-size: 10px; opacity: 0.9; padding: 2px 7px; border-radius: 6px; background: rgba(0,0,0,0.08); }
+        .subj-btn.active .subj-type-tag { background: rgba(255,255,255,0.22); }
 
         .admin-panel {
-            background: var(--card); padding: 18px 24px; border-radius: 16px;
-            margin-bottom: 20px; border: 1px solid #e2e8f0;
-            display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
-            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02);
+            background: var(--card); padding: 14px 18px; border-radius: 16px;
+            margin-bottom: 16px; border: 1px solid var(--border);
+            display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+            box-shadow: var(--shadow-sm);
         }
-        .admin-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+        .admin-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
         .filter-bar {
-            display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px;
-            padding: 12px 16px; background: var(--card); border-radius: 12px; border: 1px solid #e2e8f0;
+            display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px;
+            padding: 10px 14px; background: var(--card); border-radius: 14px; border: 1px solid var(--border);
         }
         .filter-bar label { font-size: 13px; font-weight: 600; color: var(--muted); margin-right: 4px; }
         .filter-chip {
-            padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border);
-            background: #fff; cursor: pointer; font-size: 13px; font-weight: 500; transition: 0.15s;
+            padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
+            background: var(--card); cursor: pointer; font-size: 13px; font-weight: 500; transition: 0.15s; color: var(--text);
         }
         .filter-chip:hover { border-color: var(--primary); color: var(--primary); }
         .filter-chip.active { background: var(--primary); color: white; border-color: var(--primary); }
-        .filter-chip.subgroup { background: var(--subgroup-bg); color: var(--subgroup-text); border-color: #fcd34d; }
-        .filter-chip.subgroup.active { background: #f59e0b; color: white; border-color: #f59e0b; }
+        .filter-chip.subgroup { background: var(--subgroup-bg); color: var(--subgroup-text); border-color: transparent; }
+        .filter-chip.subgroup.active { background: #f59e0b; color: white; }
 
-        .section-block { margin-bottom: 28px; }
-        .section-header {
-            display: flex; align-items: center; justify-content: space-between;
-            margin-bottom: 10px; padding: 0 4px;
-        }
-        .section-title {
-            font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 10px; color: #1e3a8a;
-        }
-        .section-pill {
-            font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 700; text-transform: uppercase;
-        }
+        .section-block { margin-bottom: 24px; }
+        .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; padding: 0 4px; }
+        .section-title { font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 10px; color: var(--primary); }
+        .section-pill { font-size: 11px; padding: 3px 10px; border-radius: 999px; font-weight: 700; text-transform: uppercase; }
         .pill-lecture { background: var(--lecture-bg); color: var(--lecture-text); }
         .pill-practice { background: var(--practice-bg); color: var(--practice-text); }
         .pill-subgroup { background: var(--subgroup-bg); color: var(--subgroup-text); }
 
         .table-container {
-            background: var(--card); border-radius: 16px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.03);
-            overflow-x: auto; border: 1px solid #e2e8f0;
+            background: var(--card); border-radius: 16px; box-shadow: var(--shadow-sm);
+            overflow-x: auto; border: 1px solid var(--border); -webkit-overflow-scrolling: touch;
         }
         table { width: max-content; min-width: 100%; border-collapse: collapse; }
-        th, td { border: 1px solid #e2e8f0; padding: 8px 6px; text-align: center; font-size: 13px; }
-        th { background: #f8fafc; font-weight: 600; color: #334155; position: relative; }
+        th, td { border: 1px solid var(--border); padding: 8px 6px; text-align: center; font-size: 13px; color: var(--text); }
+        th { background: var(--table-head); font-weight: 600; color: var(--muted); position: relative; }
         td:first-child, th:first-child {
             text-align: left; position: sticky; left: 0; background: var(--card); z-index: 2; min-width: 180px; max-width: 220px; padding: 8px 10px;
         }
-        th:first-child { background: #f8fafc; z-index: 3; }
+        th:first-child { background: var(--table-head); z-index: 3; }
 
         .date-header { cursor: pointer; min-width: 64px; max-width: 78px; padding: 6px 4px !important; transition: background 0.15s; font-size: 12px; }
-        .date-header:hover { background: #e0f2fe; }
+        .date-header:hover { background: var(--primary-light); }
         .note-indicator {
             display: block; font-size: 10px; color: var(--primary); font-weight: 500;
             max-width: 70px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 2px auto 0;
         }
+        .stat-header { min-width: 58px; max-width: 70px; font-size: 11px; color: var(--muted); }
+        .stat-cell { font-weight: 700; font-size: 13px; }
+        .stat-avg { background: var(--stat-avg-bg); color: var(--primary); }
+        .stat-abs { background: var(--stat-abs-bg); color: var(--danger); }
 
         .grade-input {
             width: 42px; text-align: center; padding: 5px 2px; border: 1px solid transparent;
-            border-radius: 6px; font-weight: 600; font-size: 13px; background: transparent; transition: all 0.15s;
+            border-radius: 6px; font-weight: 600; font-size: 13px; background: transparent; transition: all 0.15s; color: inherit;
         }
-        .grade-input:focus { border-color: var(--primary); background: white; box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15); width: 48px; }
+        .grade-input:focus { border-color: var(--primary); background: var(--card); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); width: 48px; }
 
-        /* На широких экранах — ещё плотнее, больше дат на экран */
         @media (min-width: 1100px) {
             #app-screen { max-width: 1600px; }
             .date-header { min-width: 56px; max-width: 68px; }
@@ -220,92 +279,135 @@
         .g-2 { color: #991b1b; background: #fee2e2; }
         .g-n { color: #991b1b; background: #fee2e2; font-weight: 700; }
         .g-u { color: #1e40af; background: #e0f2fe; font-weight: 600; }
+        [data-theme="dark"] .g-5 { color: #86efac; background: #14532d; }
+        [data-theme="dark"] .g-4 { color: #93c5fd; background: #1e3a5f; }
+        [data-theme="dark"] .g-3 { color: #fdba74; background: #7c2d12; }
+        [data-theme="dark"] .g-2, [data-theme="dark"] .g-n { color: #fca5a5; background: #7f1d1d; }
+        [data-theme="dark"] .g-u { color: #93c5fd; background: #1e3a5f; }
 
-        .student-row-ctrl { display: flex; justify-content: space-between; align-items: center; }
+        .student-row-ctrl { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
         .del-icon {
             color: var(--muted); cursor: pointer; font-size: 16px; padding: 4px 8px;
             border-radius: 6px; border: none; background: transparent; transition: 0.15s;
         }
-        .del-icon:hover { color: var(--danger); background: #fee2e2; }
+        .del-icon:hover { color: var(--danger); background: var(--stat-abs-bg); }
 
-        .student-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 20px; }
-        .subj-card { background: var(--card); border-radius: 16px; padding: 24px; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02); }
-        .subj-card h3 { margin: 0 0 16px; font-size: 18px; display: flex; justify-content: space-between; align-items: center; color: #1e3a8a; }
+        .student-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+        .subj-card {
+            background: var(--card); border-radius: 18px; padding: 20px; border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm); transition: 0.2s;
+        }
+        .subj-card:hover { box-shadow: var(--shadow); transform: translateY(-1px); }
+        .subj-card h3 { margin: 0 0 14px; font-size: 17px; display: flex; justify-content: space-between; align-items: center; color: var(--primary); flex-wrap: wrap; gap: 8px; }
         .student-sub-row { margin-bottom: 14px; }
         .student-sub-row:last-child { margin-bottom: 0; }
-        .student-sub-label { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; display: block; }
-        .grades-list { display: flex; flex-wrap: wrap; gap: 10px; }
+        .student-sub-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; display: block; letter-spacing: 0.04em; }
+        .grades-list { display: flex; flex-wrap: wrap; gap: 8px; }
         .grade-chip {
-            border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px;
-            min-width: 78px; text-align: center; background: #f8fafc; transition: 0.15s;
+            border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px;
+            min-width: 72px; text-align: center; background: var(--bg); transition: 0.15s;
         }
         .grade-chip:hover { border-color: var(--primary); }
         .grade-chip .d { font-size: 11px; color: var(--muted); font-weight: 600; }
-        .grade-chip .v { font-size: 16px; font-weight: 700; margin: 5px 0; border-radius: 6px; padding: 2px 0; }
-        .grade-chip .n { font-size: 10px; color: var(--primary); max-width: 82px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+        .grade-chip .v { font-size: 16px; font-weight: 700; margin: 4px 0; border-radius: 6px; padding: 2px 0; }
+        .grade-chip .n { font-size: 10px; color: var(--primary); max-width: 78px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+        .student-stats {
+            display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap;
+        }
+        .student-stats .pill {
+            font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 999px;
+            background: var(--primary-light); color: var(--primary); border: 1px solid var(--border);
+        }
+        .student-stats .pill.abs { background: var(--stat-abs-bg); color: var(--danger); }
 
         .modal-backdrop {
-            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6);
-            backdrop-filter: blur(4px);
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(6px);
             display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px;
         }
         .modal {
-            background: var(--card); padding: 28px; border-radius: 20px; width: 100%; max-width: 480px;
-            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); border: 1px solid #e2e8f0;
-            max-height: 90vh; overflow-y: auto;
+            background: var(--card); padding: 26px; border-radius: 20px; width: 100%; max-width: 480px;
+            box-shadow: var(--shadow); border: 1px solid var(--border);
+            max-height: 90vh; overflow-y: auto; color: var(--text);
         }
-        .modal h3 { margin: 0 0 20px; color: #1e3a8a; font-size: 20px; }
-        .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+        .modal h3 { margin: 0 0 18px; color: var(--primary); font-size: 20px; font-weight: 800; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
 
         .subgroup-list { margin-top: 12px; }
         .subgroup-item {
             display: flex; justify-content: space-between; align-items: center;
-            padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px;
-            background: #f8fafc;
+            padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 8px;
+            background: var(--bg);
         }
-        .subgroup-item .name { font-weight: 600; }
+        .subgroup-item .name { font-weight: 700; }
         .subgroup-item .count { font-size: 12px; color: var(--muted); }
         .student-check-list {
             max-height: 220px; overflow-y: auto; border: 1px solid var(--border);
-            border-radius: 10px; padding: 8px; margin-top: 8px;
+            border-radius: 12px; padding: 8px; margin-top: 8px; background: var(--bg);
         }
         .student-check {
             display: flex; align-items: center; gap: 10px; padding: 8px 6px;
-            border-radius: 6px; cursor: pointer;
+            border-radius: 8px; cursor: pointer; color: var(--text);
         }
         .student-check:hover { background: var(--primary-light); }
         .student-check input { width: auto; margin: 0; }
 
         .empty-hint { text-align: center; color: var(--muted); padding: 24px; font-size: 14px; }
+        .check-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+        .check-row input { width: auto; }
+        .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+        /* Telegram Mini App: меньше прыжков с клавиатурой */
+        .tg-app input, .tg-app select, .tg-app textarea {
+            font-size: 16px !important;
+        }
+        .tg-app #loading-screen {
+            min-height: 100vh;
+            min-height: var(--tg-viewport-stable-height, 100vh);
+        }
     </style>
+
 </head>
 <body>
 
 <div id="loading-screen">
     <div class="login-card">
+        <button type="button" class="theme-fab" id="theme-toggle-login" onclick="toggleTheme()" title="Сменить тему">🌙</button>
         <h1>Группа 584</h1>
         <p id="welcome-subtitle">Подключение к облачной базе...</p>
 
         <div id="login-forms" style="display: none;">
             <div class="tabs">
-                <button class="tab active" onclick="switchLoginTab('student')">Я студент</button>
-                <button class="tab" onclick="switchLoginTab('admin')">Я староста</button>
+                <button type="button" class="tab active" onclick="switchLoginTab('student')">Я студент</button>
+                <button type="button" class="tab" onclick="switchLoginTab('admin')">Я староста</button>
             </div>
 
             <div id="student-login-form">
-                <div class="form-group">
-                    <label>Введите вашу фамилию</label>
-                    <input type="text" id="student-lastname" placeholder="Например: Иванов" onkeydown="if(event.key==='Enter') loginStudent()">
+                <div id="remembered-student" class="remembered-box">
+                    <div class="name" id="remembered-name"></div>
+                    <div class="hint">Сохранён на этом устройстве</div>
+                    <button type="button" class="btn" style="margin-top:10px;" onclick="loginRememberedStudent()">Войти как этот студент</button>
+                    <button type="button" class="btn btn-outline btn-sm" style="margin-top:8px;width:100%;" onclick="clearRememberedStudent()">Другой студент</button>
                 </div>
-                <button class="btn" onclick="loginStudent()">Войти в журнал</button>
+                <div id="student-login-fields">
+                    <div class="form-group">
+                        <label>Введите вашу фамилию</label>
+                        <input type="text" id="student-lastname" placeholder="Например: Иванов" autocomplete="username"
+                               inputmode="text" enterkeyhint="done"
+                               onkeydown="if(event.key==='Enter'){event.preventDefault();loginStudent();}">
+                    </div>
+                    <button type="button" class="btn" onclick="loginStudent()">Войти в журнал</button>
+                </div>
             </div>
 
             <div id="admin-login-form" style="display: none;">
                 <div class="form-group">
                     <label>Пароль старосты</label>
-                    <input type="password" id="admin-password" placeholder="Введите пароль" onkeydown="if(event.key==='Enter') loginAdmin()">
+                    <input type="password" id="admin-password" placeholder="Введите пароль" autocomplete="current-password"
+                           enterkeyhint="done"
+                           onkeydown="if(event.key==='Enter'){event.preventDefault();loginAdmin();}">
                 </div>
-                <button class="btn" onclick="loginAdmin()">Войти в систему</button>
+                <button type="button" class="btn" onclick="loginAdmin()">Войти в систему</button>
             </div>
         </div>
 
@@ -319,8 +421,9 @@
             <h2>Электронный журнал 584</h2>
             <span class="badge" id="role-badge">Староста</span>
         </div>
-        <div style="display:flex; gap:10px; align-items:center;">
-            <button class="btn btn-outline btn-sm" onclick="logout()">Выйти</button>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="theme-toggle-app" onclick="toggleTheme()" title="Сменить тему">🌙 Тема</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="logout()">Выйти</button>
         </div>
     </header>
 
@@ -479,12 +582,38 @@
 <script>
     const ADMIN_PASS = "MAXCARTA360";
     const SESSION_KEY = "journal_session_584_v3";
+    const REMEMBER_KEY = "journal_remember_student_584";
+    const THEME_KEY = "journal_theme_584";
 
     let dbData = null;
     let currentUser = null;
     let activeSubjectId = null;
     let activeSubgroupFilter = "all"; // "all" или id подгруппы
     let skipRenderFromLocalWrite = false; // не сбрасывать горизонтальный скролл после оценки
+
+    // === Тема ===
+    function applyTheme(theme) {
+        const t = theme === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', t);
+        localStorage.setItem(THEME_KEY, t);
+        const icon = t === 'dark' ? '☀️' : '🌙';
+        const label = t === 'dark' ? '☀️ Тема' : '🌙 Тема';
+        const b1 = document.getElementById('theme-toggle-login');
+        const b2 = document.getElementById('theme-toggle-app');
+        if (b1) b1.textContent = icon;
+        if (b2) b2.textContent = label;
+        try {
+            if (window.Telegram && window.Telegram.WebApp) {
+                window.Telegram.WebApp.setHeaderColor(t === 'dark' ? '#0b1220' : '#1e3a8a');
+                window.Telegram.WebApp.setBackgroundColor(t === 'dark' ? '#0b1220' : '#f0f7ff');
+            }
+        } catch (e) {}
+    }
+    function toggleTheme() {
+        const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+        applyTheme(cur === 'dark' ? 'light' : 'dark');
+    }
+    applyTheme(localStorage.getItem(THEME_KEY) || 'light');
 
     const defaultData = {
         students: [
@@ -618,12 +747,71 @@
         if (saved) {
             try {
                 currentUser = JSON.parse(saved);
-                enterApp();
-                return;
+                // если студент — сверяем что он ещё в базе
+                if (currentUser.role === 'student' && currentUser.student) {
+                    const still = (dbData.students || []).find(s => s.id === currentUser.student.id);
+                    if (still) {
+                        currentUser.student = still;
+                        enterApp();
+                        return;
+                    }
+                } else if (currentUser.role === 'admin') {
+                    enterApp();
+                    return;
+                }
             } catch (e) {}
         }
         document.getElementById('welcome-subtitle').textContent = "Электронный журнал успеваемости";
         document.getElementById('login-forms').style.display = 'block';
+        showRememberedStudentUI();
+    }
+
+    function showRememberedStudentUI() {
+        const box = document.getElementById('remembered-student');
+        const fields = document.getElementById('student-login-fields');
+        const raw = localStorage.getItem(REMEMBER_KEY);
+        if (!raw || !box || !fields) return;
+        try {
+            const mem = JSON.parse(raw);
+            const found = (dbData.students || []).find(s => s.id === mem.id || s.name === mem.name);
+            if (found) {
+                document.getElementById('remembered-name').textContent = found.name;
+                box.style.display = 'block';
+                fields.style.display = 'none';
+                box.dataset.studentId = found.id;
+            } else {
+                localStorage.removeItem(REMEMBER_KEY);
+                box.style.display = 'none';
+                fields.style.display = 'block';
+            }
+        } catch (e) {
+            box.style.display = 'none';
+            fields.style.display = 'block';
+        }
+    }
+
+    function loginRememberedStudent() {
+        const box = document.getElementById('remembered-student');
+        const id = box && box.dataset.studentId;
+        const found = (dbData.students || []).find(s => s.id === id);
+        if (!found) {
+            clearRememberedStudent();
+            return showError("Студент не найден, введите фамилию");
+        }
+        currentUser = { role: 'student', student: found };
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+        localStorage.setItem(REMEMBER_KEY, JSON.stringify({ id: found.id, name: found.name }));
+        enterApp();
+    }
+
+    function clearRememberedStudent() {
+        localStorage.removeItem(REMEMBER_KEY);
+        const box = document.getElementById('remembered-student');
+        const fields = document.getElementById('student-login-fields');
+        if (box) box.style.display = 'none';
+        if (fields) fields.style.display = 'block';
+        const inp = document.getElementById('student-lastname');
+        if (inp) setTimeout(() => inp.focus(), 50);
     }
 
     function switchLoginTab(tab) {
@@ -659,6 +847,7 @@
 
         currentUser = { role: 'student', student: found };
         sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+        localStorage.setItem(REMEMBER_KEY, JSON.stringify({ id: found.id, name: found.name }));
         enterApp();
     }
 
@@ -738,9 +927,37 @@
         return all.filter(st => (sg.studentIds || []).includes(st.id));
     }
 
+    function calcStudentPracticeStats(currentSub, stId, datesList) {
+        // Только числовые оценки 2-5 для среднего; «н» = пропуск
+        let sum = 0, count = 0, absences = 0;
+        (datesList || []).forEach(d => {
+            const val = String((currentSub.grades && currentSub.grades[`${stId}_${d.id}`]) || '').trim().toLowerCase();
+            if (!val) return;
+            if (val === 'н') { absences += 1; return; }
+            const num = parseFloat(val.replace(',', '.'));
+            if (!isNaN(num) && num >= 1 && num <= 5) {
+                sum += num;
+                count += 1;
+            }
+        });
+        return {
+            avg: count ? (sum / count) : null,
+            avgText: count ? (sum / count).toFixed(2) : '—',
+            absences
+        };
+    }
+
     function buildTableHtml(currentSub, datesList, emptyText, forcedSubgroupId) {
         const students = getStudentsForTable(forcedSubgroupId || null);
+        const isPracticeTable = datesList.length > 0 && datesList.every(d => d.type === 'practice' || currentSub.mode === 'practice');
+        // Показываем статистику для практики (и для mode practice)
+        const showStats = isPracticeTable || (currentSub.mode === 'practice');
+
         let html = '<div class="table-container"><table><thead><tr><th>ФИО Студента</th>';
+        if (showStats) {
+            html += '<th class="stat-header" title="Средний балл по числовым оценкам">Ср.</th>';
+            html += '<th class="stat-header" title="Количество пропусков (н)">Проп.</th>';
+        }
         datesList.forEach(d => {
             const noteHtml = d.note
                 ? `<span class="note-indicator" title="${d.note}">📝 ${d.note}</span>`
@@ -752,11 +969,13 @@
         });
         html += '</tr></thead><tbody>';
 
+        const colCount = datesList.length + 1 + (showStats ? 2 : 0);
+
         if (students.length === 0) {
             const msg = forcedSubgroupId || activeSubgroupFilter !== "all"
                 ? "В этой подгруппе нет студентов"
                 : "Список студентов пуст";
-            html += `<tr><td colspan="${Math.max(datesList.length + 1, 2)}" class="empty-hint">${datesList.length === 0 ? emptyText : msg}</td></tr>`;
+            html += `<tr><td colspan="${Math.max(colCount, 2)}" class="empty-hint">${datesList.length === 0 ? emptyText : msg}</td></tr>`;
         } else if (datesList.length === 0) {
             students.forEach((st, idx) => {
                 html += `<tr>
@@ -765,12 +984,15 @@
                             <span><strong>${idx + 1}.</strong> ${st.name}</span>
                             <button class="del-icon" title="Удалить студента" onclick="deleteStudent('${st.id}')">✕</button>
                         </div>
-                    </td>
-                    <td style="color:var(--muted); font-size:13px;">${emptyText}</td>
-                </tr>`;
+                    </td>`;
+                if (showStats) {
+                    html += `<td class="stat-cell stat-avg">—</td><td class="stat-cell stat-abs">0</td>`;
+                }
+                html += `<td style="color:var(--muted); font-size:13px;">${emptyText}</td></tr>`;
             });
         } else {
             students.forEach((st, idx) => {
+                const stats = showStats ? calcStudentPracticeStats(currentSub, st.id, datesList) : null;
                 html += `<tr>
                     <td>
                         <div class="student-row-ctrl">
@@ -778,6 +1000,10 @@
                             <button class="del-icon" title="Удалить студента" onclick="deleteStudent('${st.id}')">✕</button>
                         </div>
                     </td>`;
+                if (stats) {
+                    html += `<td class="stat-cell stat-avg">${stats.avgText}</td>`;
+                    html += `<td class="stat-cell stat-abs">${stats.absences}</td>`;
+                }
                 datesList.forEach(d => {
                     const key = `${st.id}_${d.id}`;
                     const val = (currentSub.grades && currentSub.grades[key]) || '';
@@ -961,6 +1187,27 @@
         skipRenderFromLocalWrite = true;
         updateCloudDB();
         inputEl.className = 'grade-input ' + getGradeClass(val);
+
+        // Обновить ср. балл и пропуски в этой строке без перерисовки таблицы
+        try {
+            const tr = inputEl.closest('tr');
+            const table = inputEl.closest('table');
+            if (!tr || !table) return;
+            const stId = key.split('_')[0];
+            // Собираем даты из заголовков с onclick openEditDateModal
+            const dateIds = [];
+            table.querySelectorAll('thead .date-header').forEach(th => {
+                const oc = th.getAttribute('onclick') || '';
+                const m = oc.match(/openEditDateModal\('([^']+)'\)/);
+                if (m) dateIds.push(m[1]);
+            });
+            const datesList = (sub.dates || []).filter(d => dateIds.includes(d.id));
+            const stats = calcStudentPracticeStats(sub, stId, datesList);
+            const avgCell = tr.querySelector('.stat-avg');
+            const absCell = tr.querySelector('.stat-abs');
+            if (avgCell) avgCell.textContent = stats.avgText;
+            if (absCell) absCell.textContent = String(stats.absences);
+        } catch (e) {}
     }
 
     function saveNewSubject() {
@@ -1378,11 +1625,29 @@
                 `;
             }
 
+            // Статистика по практике для студента
+            let practiceDatesForStats = [];
+            if (sub.practiceBySubgroups) {
+                practiceDatesForStats = sub.dates.filter(d =>
+                    d.type === 'practice' && d.subgroupId && mySgIds.includes(d.subgroupId)
+                );
+            } else {
+                practiceDatesForStats = sub.dates.filter(d => d.type === 'practice' || (sub.mode === 'practice' && d.type !== 'lecture'));
+            }
+            const stStats = calcStudentPracticeStats(sub, stId, practiceDatesForStats);
+            const statsHtml = `
+                <div class="student-stats">
+                    <span class="pill">Ср. балл: ${stStats.avgText}</span>
+                    <span class="pill abs">Пропуски: ${stStats.absences}</span>
+                </div>
+            `;
+
             card.innerHTML = `
                 <h3>
                     <span>${sub.name}</span>
                     <span class="badge" style="font-size:11px;">${modeText}</span>
                 </h3>
+                ${statsHtml}
                 ${bodyHtml}
             `;
             grid.appendChild(card);
@@ -1444,13 +1709,42 @@
         }
     });
 
-    // Telegram WebApp (если открыто внутри Telegram)
-    try {
-        if (window.Telegram && window.Telegram.WebApp) {
-            window.Telegram.WebApp.ready();
-            window.Telegram.WebApp.expand();
+    // Telegram WebApp — фикс клавиатуры и viewport
+    function initTelegramWebApp() {
+        try {
+            if (!window.Telegram || !window.Telegram.WebApp) return;
+            const tg = window.Telegram.WebApp;
+            tg.ready();
+            tg.expand();
+            document.body.classList.add('tg-app');
+            try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {}
+            try {
+                if (tg.viewportStableHeight) {
+                    document.documentElement.style.setProperty('--tg-viewport-stable-height', tg.viewportStableHeight + 'px');
+                }
+            } catch (e) {}
+            tg.onEvent && tg.onEvent('viewportChanged', () => {
+                try {
+                    if (tg.viewportStableHeight) {
+                        document.documentElement.style.setProperty('--tg-viewport-stable-height', tg.viewportStableHeight + 'px');
+                    }
+                } catch (e) {}
+            });
+            // Не даём Telegram «съедать» первый тап по input
+            document.addEventListener('focusin', (e) => {
+                const t = e.target;
+                if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) {
+                    setTimeout(() => {
+                        try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (err) {}
+                    }, 100);
+                }
+            }, { passive: true });
+            applyTheme(localStorage.getItem(THEME_KEY) || 'light');
+        } catch (e) {
+            console.warn('Telegram WebApp init', e);
         }
-    } catch (e) {}
+    }
+    initTelegramWebApp();
 </script>
 </body>
 </html>
