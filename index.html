@@ -108,51 +108,101 @@
         * { box-sizing: border-box; font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif; }
         html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); }
         body {
-            background: radial-gradient(900px 400px at 100% -10%, rgba(56,189,248,0.12), transparent 50%),
-                        radial-gradient(700px 360px at 0% 0%, rgba(37,99,235,0.10), transparent 45%),
-                        var(--bg);
-            transition: background 0.25s ease, color 0.2s ease;
+            background: var(--bg);
+            transition: background 0.3s ease, color 0.2s ease;
+            position: relative;
+            overflow-x: hidden;
         }
-        [data-theme="dark"] body {
-            background: radial-gradient(800px 380px at 0% 0%, rgba(37,99,235,0.18), transparent 50%),
-                        radial-gradient(700px 320px at 100% 0%, rgba(6,182,212,0.08), transparent 45%),
-                        var(--bg);
+        /* Анимированный фон (чистый CSS, GitHub Pages ок) */
+        body::before,
+        body::after {
+            content: "";
+            position: fixed;
+            pointer-events: none;
+            z-index: 0;
+            border-radius: 50%;
+            filter: blur(60px);
+            opacity: 0.55;
+            animation: floatOrb 18s ease-in-out infinite;
         }
+        body::before {
+            width: 420px; height: 420px;
+            top: -80px; left: -100px;
+            background: radial-gradient(circle, rgba(59,130,246,0.35), transparent 70%);
+        }
+        body::after {
+            width: 380px; height: 380px;
+            right: -80px; bottom: 10%;
+            background: radial-gradient(circle, rgba(14,165,233,0.28), transparent 70%);
+            animation-delay: -7s;
+            animation-duration: 22s;
+        }
+        [data-theme="dark"] body::before {
+            background: radial-gradient(circle, rgba(59,130,246,0.28), transparent 70%);
+            opacity: 0.45;
+        }
+        [data-theme="dark"] body::after {
+            background: radial-gradient(circle, rgba(34,211,238,0.18), transparent 70%);
+            opacity: 0.4;
+        }
+        @keyframes floatOrb {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(40px, 30px) scale(1.08); }
+            66% { transform: translate(-30px, 50px) scale(0.95); }
+        }
+        #loading-screen, #app-screen, .modal-backdrop, #grade-picker, #save-toast {
+            position: relative;
+            z-index: 1;
+        }
+        #loading-screen { z-index: 2; }
+        .modal-backdrop, #grade-picker, #save-toast { z-index: 50; }
 
         @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes popIn { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } }
         @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+        @keyframes colPulse {
+            0%, 100% { background-color: rgba(37, 99, 235, 0.06); }
+            50% { background-color: rgba(37, 99, 235, 0.12); }
+        }
+        @keyframes colPulseDark {
+            0%, 100% { background-color: rgba(96, 165, 250, 0.08); }
+            50% { background-color: rgba(96, 165, 250, 0.16); }
+        }
 
         #loading-screen {
             min-height: 100vh; min-height: 100dvh;
             display: flex; align-items: center; justify-content: center;
             padding: 20px; padding-bottom: max(20px, env(safe-area-inset-bottom));
-            background: var(--header-grad);
+            /* СВЕТЛАЯ тема: светлый фон, не тёмно-синий */
+            background: linear-gradient(160deg, #dbeafe 0%, #eff6ff 40%, #f8fafc 100%);
+        }
+        [data-theme="dark"] #loading-screen {
+            background: linear-gradient(160deg, #020617 0%, #0f172a 45%, #1e3a8a 100%);
         }
         .login-card {
-            background: #ffffff;
+            background: #ffffff !important;
             padding: 36px 32px;
             border-radius: 20px;
-            box-shadow: 0 25px 50px -20px rgba(15, 23, 42, 0.35);
+            box-shadow: 0 16px 40px -18px rgba(37, 99, 235, 0.25);
             width: 100%; max-width: 420px;
-            border: 1px solid rgba(255,255,255,0.4);
+            border: 1px solid #e2e8f0 !important;
             position: relative;
             animation: popIn 0.3s ease;
-            color: #0f172a;
+            color: #0f172a !important;
         }
         [data-theme="dark"] .login-card {
-            background: #111827;
-            color: #f1f5f9;
-            border-color: #1f2a3d;
-            box-shadow: 0 25px 50px -20px rgba(0,0,0,0.6);
+            background: #111827 !important;
+            color: #f1f5f9 !important;
+            border-color: #1f2a3d !important;
+            box-shadow: 0 20px 50px -20px rgba(0,0,0,0.65);
         }
         .login-card h1 {
             margin: 0 0 6px; font-size: 26px; text-align: center; font-weight: 800;
-            color: #1d4ed8; letter-spacing: -0.02em;
+            color: #1d4ed8 !important; letter-spacing: -0.02em;
         }
-        [data-theme="dark"] .login-card h1 { color: #60a5fa; }
-        .login-card p { margin: 0 0 24px; color: #64748b; text-align: center; font-size: 14px; }
-        [data-theme="dark"] .login-card p { color: #94a3b8; }
+        [data-theme="dark"] .login-card h1 { color: #60a5fa !important; }
+        .login-card p { margin: 0 0 24px; color: #64748b !important; text-align: center; font-size: 14px; }
+        [data-theme="dark"] .login-card p { color: #94a3b8 !important; }
 
         .theme-fab {
             position: absolute; top: 14px; right: 14px;
@@ -164,15 +214,15 @@
         }
         .theme-fab:hover { transform: scale(1.06); }
 
-        .tabs { display: flex; gap: 6px; margin-bottom: 22px; background: #eff6ff; padding: 5px; border-radius: 12px; }
-        [data-theme="dark"] .tabs { background: #1e293b; }
+        .tabs { display: flex; gap: 6px; margin-bottom: 22px; background: #eff6ff !important; padding: 5px; border-radius: 12px; }
+        [data-theme="dark"] .tabs { background: #1e293b !important; }
         .tab {
             flex: 1; padding: 10px; border: none; background: transparent;
-            border-radius: 9px; cursor: pointer; font-weight: 600; color: #64748b; transition: 0.2s;
+            border-radius: 9px; cursor: pointer; font-weight: 600; color: #64748b !important; transition: 0.2s;
         }
-        .tab.active { background: #ffffff; color: #2563eb; box-shadow: 0 2px 8px rgba(15,23,42,0.06); }
-        [data-theme="dark"] .tab { color: #94a3b8; }
-        [data-theme="dark"] .tab.active { background: #0b1220; color: #60a5fa; }
+        .tab.active { background: #ffffff !important; color: #2563eb !important; box-shadow: 0 2px 8px rgba(15,23,42,0.06); }
+        [data-theme="dark"] .tab { color: #94a3b8 !important; }
+        [data-theme="dark"] .tab.active { background: #0b1220 !important; color: #60a5fa !important; }
 
         .form-group { margin-bottom: 16px; }
         .form-group label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
@@ -200,10 +250,15 @@
         .error-msg { color: var(--danger); font-size: 13px; margin-top: 12px; text-align: center; display: none; font-weight: 500; }
         .remembered-box {
             display: none; margin-bottom: 14px; padding: 12px 14px; border-radius: 12px;
-            background: var(--primary-light); border: 1px solid var(--border);
+            background: #eff6ff !important; border: 1px solid #bfdbfe !important;
         }
-        .remembered-box .name { font-weight: 700; color: var(--primary); }
-        .remembered-box .hint { font-size: 12px; color: var(--muted); margin-top: 2px; }
+        [data-theme="dark"] .remembered-box {
+            background: #1e293b !important; border-color: #334155 !important;
+        }
+        .remembered-box .name { font-weight: 700; color: #2563eb !important; }
+        [data-theme="dark"] .remembered-box .name { color: #60a5fa !important; }
+        .remembered-box .hint { font-size: 12px; color: #64748b !important; margin-top: 2px; }
+        [data-theme="dark"] .remembered-box .hint { color: #94a3b8 !important; }
 
         #app-screen { display: none; max-width: 1320px; margin: 0 auto; padding: 20px 16px 40px; }
         header {
@@ -318,6 +373,13 @@
         .g-natt { color: #9a3412; background: #fed7aa; font-weight: 700; }
         .g-niatt { color: #065f46; background: linear-gradient(135deg, #fee2e2 0%, #a7f3d0 55%); font-weight: 700; }
         .g-ninatt { color: #9a3412; background: linear-gradient(135deg, #fecaca 0%, #fed7aa 55%); font-weight: 700; }
+        .grade-input.g-multi {
+            font-weight: 800;
+            color: #0f172a;
+            border: 1px solid rgba(37, 99, 235, 0.35);
+            min-width: 52px;
+        }
+        [data-theme="dark"] .grade-input.g-multi { color: #f8fafc; border-color: rgba(96,165,250,0.4); }
         [data-theme="dark"] .g-5 { color: #86efac; background: #14532d; }
         [data-theme="dark"] .g-4 { color: #93c5fd; background: #1e3a5f; }
         [data-theme="dark"] .g-3 { color: #fdba74; background: #7c2d12; }
@@ -334,10 +396,37 @@
 
         tr.row-active td:first-child {
             outline: 2px solid #ef4444; outline-offset: -2px;
-            background: rgba(239, 68, 68, 0.10) !important; z-index: 4;
+            background: rgba(239, 68, 68, 0.12) !important; z-index: 4;
+            box-shadow: inset 3px 0 0 #ef4444;
         }
-        th.col-active { outline: 2px solid #ef4444; outline-offset: -2px; background: rgba(239, 68, 68, 0.14) !important; }
-        td.cell-active { outline: 2px solid #ef4444; outline-offset: -2px; background: rgba(239, 68, 68, 0.08); }
+        th.col-active {
+            outline: 2px solid #3b82f6; outline-offset: -2px;
+            background: rgba(37, 99, 235, 0.18) !important;
+            color: var(--primary) !important;
+            box-shadow: inset 0 -3px 0 #3b82f6;
+        }
+        [data-theme="dark"] th.col-active {
+            outline-color: #60a5fa;
+            background: rgba(96, 165, 250, 0.2) !important;
+            box-shadow: inset 0 -3px 0 #60a5fa;
+        }
+        /* Подсветка ВСЕХ оценок в активной колонке */
+        td.col-active {
+            background: rgba(37, 99, 235, 0.07) !important;
+            animation: colPulse 1.8s ease-in-out infinite;
+        }
+        [data-theme="dark"] td.col-active {
+            background: rgba(96, 165, 250, 0.1) !important;
+            animation: colPulseDark 1.8s ease-in-out infinite;
+        }
+        td.cell-active {
+            outline: 2px solid #ef4444; outline-offset: -2px;
+            background: rgba(239, 68, 68, 0.14) !important;
+            animation: none !important;
+            box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25);
+            z-index: 3;
+            position: relative;
+        }
 
         .student-row-ctrl { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
         .del-icon {
@@ -1114,22 +1203,30 @@
 
     function normalizeGrade(val) {
         let v = String(val || '').trim().toLowerCase();
-        // убрать пробелы и частые разделители: н5, н-5, н/5, н_5
-        v = v.replace(/\s+/g, '').replace(/[_\-\/\\.]/g, '');
-        // латинская h вместо кириллической «н»
+        v = v.replace(/\s+/g, '').replace(/[_\-\\.]/g, '');
         if (/^h[2-5]$/.test(v)) v = 'н' + v.slice(1);
         if (v === 'h') v = 'н';
+        v = v.replace(/^н\/([2-5])$/, 'н$1');
         return v;
     }
 
-    function getGradeClass(val) {
-        const v = normalizeGrade(val);
-        // н5 / н4 / н3 / н2 — не был на паре, но сдал задание с этой оценкой
+    // Несколько оценок в одной клетке: "5 4", "н,5", "5/н", "н5 4"
+    function splitGradeTokens(raw) {
+        const s = String(raw || '').trim().toLowerCase();
+        if (!s) return [];
+        let t = s
+            .replace(/н\s*[-\/]?\s*([2-5])/gi, 'н$1')
+            .replace(/h\s*[-\/]?\s*([2-5])/gi, 'н$1');
+        const parts = t.split(/[\s,;|\/]+/).map(p => p.trim()).filter(Boolean);
+        return parts.map(normalizeGrade).filter(Boolean);
+    }
+
+    function getSingleGradeClass(v) {
+        v = normalizeGrade(v);
+        if (!v) return '';
         if (/^н[2-5]$/.test(v)) return 'g-n' + v.slice(1);
-        // аттестация
         if (v === 'атт') return 'g-att';
-        if (v === 'натт' || v === 'н/атт' || v === 'неатт') return 'g-natt';
-        // не был + аттестация есть / нет
+        if (v === 'натт' || v === 'неатт') return 'g-natt';
         if (v === 'ниатт') return 'g-niatt';
         if (v === 'нинатт' || v === 'нинат') return 'g-ninatt';
         if (v === '5' || v === '+' || v === 'зач') return 'g-5';
@@ -1139,6 +1236,53 @@
         if (v === 'н') return 'g-n';
         if (v === 'у' || v.startsWith('у')) return 'g-u';
         return '';
+    }
+
+    function getGradeClass(val) {
+        const tokens = splitGradeTokens(val);
+        if (tokens.length === 0) return '';
+        if (tokens.length === 1) return getSingleGradeClass(tokens[0]);
+        return 'g-multi ' + tokens.map(getSingleGradeClass).filter(Boolean).join(' ');
+    }
+
+    function gradeColor(cls) {
+        const light = {
+            'g-5': '#bbf7d0', 'g-4': '#bfdbfe', 'g-3': '#fed7aa', 'g-2': '#fecaca',
+            'g-n': '#fecaca', 'g-u': '#e0f2fe',
+            'g-n5': '#bbf7d0', 'g-n4': '#bfdbfe', 'g-n3': '#fed7aa', 'g-n2': '#fecaca',
+            'g-att': '#a7f3d0', 'g-natt': '#fed7aa', 'g-niatt': '#a7f3d0', 'g-ninatt': '#fed7aa'
+        };
+        const dark = {
+            'g-5': '#14532d', 'g-4': '#1e3a5f', 'g-3': '#7c2d12', 'g-2': '#7f1d1d',
+            'g-n': '#7f1d1d', 'g-u': '#1e3a5f',
+            'g-n5': '#14532d', 'g-n4': '#1e3a5f', 'g-n3': '#7c2d12', 'g-n2': '#7f1d1d',
+            'g-att': '#064e3b', 'g-natt': '#7c2d12', 'g-niatt': '#064e3b', 'g-ninatt': '#7c2d12'
+        };
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        return (isDark ? dark : light)[cls] || (isDark ? '#334155' : '#e2e8f0');
+    }
+
+    function applyMultiGradeStyle(inputEl, val) {
+        if (!inputEl) return;
+        const tokens = splitGradeTokens(val);
+        if (tokens.length <= 1) {
+            inputEl.style.backgroundImage = '';
+            if (tokens.length <= 1) inputEl.style.minWidth = '';
+            return;
+        }
+        const colors = tokens.map(t => gradeColor(getSingleGradeClass(t)));
+        const step = 100 / colors.length;
+        const stops = colors.map((c, i) => c + ' ' + (i * step) + '% ' + ((i + 1) * step) + '%').join(', ');
+        inputEl.style.backgroundImage = 'linear-gradient(90deg, ' + stops + ')';
+        inputEl.style.backgroundColor = 'transparent';
+        inputEl.style.minWidth = Math.min(28 + tokens.length * 18, 96) + 'px';
+        inputEl.title = 'Оценки: ' + tokens.join(', ');
+    }
+
+    function paintMultiGrades() {
+        document.querySelectorAll('input.grade-input').forEach(inp => {
+            applyMultiGradeStyle(inp, inp.value);
+        });
     }
 
     function getSubgroupName(sgId) {
@@ -1160,36 +1304,37 @@
         return all.filter(st => (sg.studentIds || []).includes(st.id));
     }
 
+    function applyTokenToStats(val, acc) {
+        const nGrade = String(val).match(/^н([2-5])$/);
+        if (nGrade) {
+            acc.absences += 1;
+            acc.sum += parseInt(nGrade[1], 10);
+            acc.count += 1;
+            return;
+        }
+        if (val === 'н' || val === 'ниатт' || val === 'нинатт' || val === 'нинат') {
+            acc.absences += 1;
+            return;
+        }
+        if (val === 'атт' || val === 'натт' || val === 'неатт') return;
+        const num = parseFloat(String(val).replace(',', '.'));
+        if (!isNaN(num) && num >= 1 && num <= 5) {
+            acc.sum += num;
+            acc.count += 1;
+        }
+    }
+
     function calcStudentPracticeStats(currentSub, stId, datesList) {
-        // Числовые 2–5 → средний; «н» и «н5/н4…» → пропуск; у н5 оценка тоже в средний
-        let sum = 0, count = 0, absences = 0;
+        const acc = { sum: 0, count: 0, absences: 0 };
         (datesList || []).forEach(d => {
-            const raw = (currentSub.grades && currentSub.grades[`${stId}_${d.id}`]) || '';
-            const val = normalizeGrade(raw);
-            if (!val) return;
-            const nGrade = val.match(/^н([2-5])$/);
-            if (nGrade) {
-                // не был, но сдал задание — пропуск + оценка в средний
-                absences += 1;
-                sum += parseInt(nGrade[1], 10);
-                count += 1;
-                return;
-            }
-            if (val === 'н') { absences += 1; return; }
-            // не был + атт/без атт — считаем пропуском
-            if (val === 'ниатт' || val === 'нинатт' || val === 'нинат') { absences += 1; return; }
-            // атт / натт в средний не входят
-            if (val === 'атт' || val === 'натт' || val === 'неатт') return;
-            const num = parseFloat(String(raw).replace(',', '.').trim());
-            if (!isNaN(num) && num >= 1 && num <= 5) {
-                sum += num;
-                count += 1;
-            }
+            const raw = (currentSub.grades && currentSub.grades[stId + '_' + d.id]) || '';
+            const tokens = splitGradeTokens(raw);
+            tokens.forEach(t => applyTokenToStats(t, acc));
         });
         return {
-            avg: count ? (sum / count) : null,
-            avgText: count ? (sum / count).toFixed(2) : '—',
-            absences
+            avg: acc.count ? (acc.sum / acc.count) : null,
+            avgText: acc.count ? (acc.sum / acc.count).toFixed(2) : '—',
+            absences: acc.absences
         };
     }
 
@@ -1260,7 +1405,7 @@
                     html += `<td>
                         <input class="grade-input ${colorClass}"
                                value="${val}"
-                               maxlength="12"
+                               maxlength="24"
                                placeholder="—"
                                data-sub="${currentSub.id}"
                                data-st="${st.id}"
@@ -1465,7 +1610,11 @@
         const cellIndex = Array.from(tr.cells).indexOf(td);
         const ths = table.querySelectorAll('thead th');
         if (ths[cellIndex]) ths[cellIndex].classList.add('col-active');
-        // подскролл к ФИО и к заголовку даты
+        // подсветка всех ячеек этой колонки (все оценки в столбце)
+        table.querySelectorAll('tbody tr').forEach(row => {
+            const cell = row.cells[cellIndex];
+            if (cell) cell.classList.add('col-active');
+        });
         try {
             tr.cells[0].scrollIntoView({ block: 'nearest', inline: 'nearest' });
         } catch (e) {}
@@ -1475,6 +1624,7 @@
         document.querySelectorAll('tr.row-active').forEach(el => el.classList.remove('row-active'));
         document.querySelectorAll('td.cell-active').forEach(el => el.classList.remove('cell-active'));
         document.querySelectorAll('th.col-active').forEach(el => el.classList.remove('col-active'));
+        document.querySelectorAll('td.col-active').forEach(el => el.classList.remove('col-active'));
     }
 
     function updateGrade(subId, key, inputEl) {
@@ -1491,6 +1641,7 @@
         skipRenderFromLocalWrite = true;
         updateCloudDB();
         inputEl.className = 'grade-input ' + getGradeClass(val);
+        applyMultiGradeStyle(inputEl, val);
 
         // Обновить ср. балл и пропуски в этой строке без перерисовки таблицы
         try {
@@ -2229,6 +2380,17 @@
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') { closeGradePicker(); clearActiveCell(); }
     });
+
+    /* multi-grade hook */
+    setTimeout(function() {
+        if (typeof renderAdmin === 'function') {
+            const _ra = renderAdmin;
+            renderAdmin = function() {
+                _ra.apply(this, arguments);
+                setTimeout(paintMultiGrades, 0);
+            };
+        }
+    }, 0);
 
     initTelegramWebApp();
     document.addEventListener('DOMContentLoaded', setupKeyboardFix);
