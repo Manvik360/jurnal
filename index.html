@@ -370,26 +370,29 @@
             <div style="margin:0 0 14px;font-size:13px;color:var(--muted);line-height:1.5;background:var(--primary-light);border-radius:12px;padding:12px 14px">
                 <div style="font-weight:700;color:var(--primary);margin-bottom:8px">Как писать</div>
                 <div style="font-size:12px;margin-bottom:8px">
-                    <b>24.09-27.12</b> — с первой даты по вторую (включительно).<br>
-                    <b>22.11</b> — с этой даты и дальше.<br>
-                    <b>~</b> — во <u>все</u> колонки выбранного режима (лекции / практика / всё).
+                    <b>+дата 10.09,11.09,17.09</b> — <u>добавить даты</u> в предмет (колонки).<br>
+                    <b>24.09-27.12</b> — оценки с первой даты по вторую.<br>
+                    <b>22.11</b> — оценки с этой даты и дальше.<br>
+                    <b>~</b> — оценки во все колонки, без предела по датам.<br>
+                    <b>Шевелев +24.11,25.11 5,н</b> — оценки только в эти даты.
                 </div>
-                <code style="display:block;margin:4px 0 6px;background:var(--card);border:1px solid var(--border);padding:8px 10px;border-radius:8px;color:var(--text)">Иванов 24.09-27.12 5,5,н,3,4,-</code>
-                <code style="display:block;margin:4px 0 6px;background:var(--card);border:1px solid var(--border);padding:8px 10px;border-radius:8px;color:var(--text)">Шевелев 22.11 5,н5,4,атт</code>
-                <code style="display:block;margin:4px 0 8px;background:var(--card);border:1px solid var(--border);padding:8px 10px;border-radius:8px;color:var(--text)">Петров ~ 5,5,н,3,4,атт,-,-</code>
-                <div style="font-size:12px">Одна строка — один студент. Предмет = <b>текущий</b> (где вы сейчас). <b>н5 атт</b> — одна клетка. <code>-</code> — очистить.</div>
+                <code style="display:block;margin:4px 0 6px;background:var(--card);border:1px solid var(--border);padding:8px 10px;border-radius:8px;color:var(--text)">+дата 10.09,11.09,17.09,24.09,25.09</code>
+                <code style="display:block;margin:4px 0 6px;background:var(--card);border:1px solid var(--border);padding:8px 10px;border-radius:8px;color:var(--text)">Шевелев ~ н,-,н,-,н</code>
+                <code style="display:block;margin:4px 0 8px;background:var(--card);border:1px solid var(--border);padding:8px 10px;border-radius:8px;color:var(--text)">Иванов +24.11,25.11 5,н</code>
+                <div style="font-size:12px">Предмет = <b>текущий</b>. Тип новых дат берётся из режима (лекции/практика). <code>-</code> — пустая клетка.</div>
             </div>
             <div class="form-group">
                 <label>Куда ставить оценки</label>
-                <select id="grade-prompt-scope">
+                <select id="grade-prompt-scope" onchange="updatePromptColumnCount()">
                     <option value="auto">Авто (как у предмета: лек+прак или только практика)</option>
                     <option value="lecture">Только лекции</option>
                     <option value="practice">Только практика</option>
                     <option value="all">Все даты предмета</option>
                 </select>
+                <div id="grade-prompt-colcount" style="margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--border);font-size:13px;font-weight:600;color:var(--primary)">Колонок: —</div>
             </div>
             <div class="form-group"><label>Ввод промптов</label>
-                <textarea id="grade-prompt-text" rows="9" placeholder="Шевелев ~ 5,н5,4,н,атт&#10;Иванов 22.11-15.12 5,5,н,3"></textarea>
+                <textarea id="grade-prompt-text" rows="9" placeholder="Шевелев ~ 5,5,н,н5,&#10;Шевелев +24.11,25.11 5,н&#10;Иванов 22.11-15.12 5,5,н,3"></textarea>
             </div>
             <div class="modal-footer">
                 <button class="btn btn-outline btn-sm" onclick="closeModals()">Отмена</button>
@@ -1323,15 +1326,58 @@ function findStudentByPromptName(namePart) {
 function parseGradePromptLine(line) {
     line = String(line || "").trim();
     if (!line || line.startsWith("#")) return null;
-    // ~ = все колонки; или дата; или дата-дата
-    const m = line.match(/^(.+?)\s+(~|(\d{1,2}\.\d{1,2}(?:\.\d{2,4})?)(?:\s*-\s*(\d{1,2}\.\d{1,2}(?:\.\d{2,4})?))?)\s+(.+)$/);
+
+    // Режим точных дат: Фамилия +24.11,25.11,01.12 5,н,4
+    const mPlus = line.match(/^(.+?)\s+\+\s*([0-9.,\s]+)\s+(.+)$/);
+    if (mPlus) {
+        const dateList = mPlus[2].split(/[,;\s]+/).map(x => x.trim()).filter(x => /^\d{1,2}\.\d{1,2}(?:\.\d{2,4})?$/.test(x));
+        const grades = tokenizePromptGrades(mPlus[3]);
+        if (!dateList.length) return { error: "Нет дат после +: " + line };
+        if (!grades.length) return { error: "Нет оценок: " + line };
+        return { namePart: mPlus[1].trim(), specificDates: dateList, allCols: false, startRaw: "+" + dateList.join(","), endRaw: null, grades };
+    }
+
+    // ~ / дата / дата-дата
+    const m = line.match(/^(.+?)\s+(~|～|(\d{1,2}\.\d{1,2}(?:\.\d{2,4})?)(?:\s*-\s*(\d{1,2}\.\d{1,2}(?:\.\d{2,4})?))?)\s+(.+)$/);
     if (!m) return { error: "Не разобрана: " + line };
-    const allCols = m[2] === "~";
+    const allCols = m[2] === "~" || m[2] === "～";
     const startRaw = allCols ? "~" : m[3];
     const endRaw = allCols ? null : (m[4] || null);
     const grades = tokenizePromptGrades(m[5]);
     if (!grades.length) return { error: "Нет оценок: " + line };
-    return { namePart: m[1].trim(), startRaw, endRaw, allCols, grades };
+    return { namePart: m[1].trim(), startRaw, endRaw, allCols, specificDates: null, grades };
+}
+
+function resolveSpecificDates(allDates, dateList) {
+    const cols = [];
+    const missing = [];
+    dateList.forEach(raw => {
+        const dm = parseDM(raw);
+        if (!dm) { missing.push(raw); return; }
+        const found = allDates.find(d => dateMatchesDM(d.date, dm.day, dm.month));
+        if (found) cols.push(found);
+        else missing.push(raw);
+    });
+    if (!cols.length) return { error: "Не найдены даты: " + missing.join(", ") };
+    return { cols, missing };
+}
+
+function updatePromptColumnCount() {
+    const el = document.getElementById("grade-prompt-colcount");
+    if (!el) return;
+    const sub = (dbData.subjects || []).find(s => s.id === activeSubjectId);
+    if (!sub) { el.textContent = "Колонок: —"; return; }
+    const { dates, scope } = getPromptScopeDates(sub);
+    const lec = dates.filter(d => d.type === "lecture").length;
+    const prac = dates.filter(d => d.type !== "lecture").length;
+    let extra = "";
+    if (lec && prac) extra = " (лек: " + lec + ", прак: " + prac + ")";
+    else if (lec) extra = " (лекции)";
+    else if (prac) extra = " (практика)";
+    const list = dates.slice(0, 12).map(d => formatDateShort(d.date)).join(", ");
+    const more = dates.length > 12 ? "…" : "";
+    el.innerHTML = "Колонок сейчас: <b>" + dates.length + "</b> · режим «" + scopeLabel(scope) + "»" + extra +
+        (dates.length ? "<div style=\"margin-top:6px;font-size:11px;font-weight:500;color:var(--muted);line-height:1.4\">" + list + more + "</div>" : "");
 }
 function openGradePromptModal() {
     if (!canUseGradePrompts()) return alert("Режим промптов недоступен");
@@ -1344,9 +1390,9 @@ function openGradePromptModal() {
     document.getElementById("grade-prompt-title").textContent = sub ? "Промпт — " + sub.name : "Промпт оценок";
     const scopeSel = document.getElementById("grade-prompt-scope");
     if (scopeSel && sub) {
-        // авто по предмету; если только практика — сразу practice
         scopeSel.value = sub.mode === "practice" ? "practice" : "auto";
     }
+    updatePromptColumnCount();
     document.getElementById("modal-grade-prompt").style.display = "flex";
 }
 function backToGradePromptEdit() {
@@ -1372,17 +1418,110 @@ function getPromptScopeDates(sub) {
 function scopeLabel(scope) {
     return ({ auto: "авто", lecture: "лекции", practice: "практика", all: "все даты" })[scope] || scope;
 }
+function dmToIso(raw, yearHint) {
+    const dm = parseDM(raw);
+    if (!dm) return null;
+    const y = dm.year != null ? dm.year : yearHint;
+    return y + "-" + String(dm.month).padStart(2, "0") + "-" + String(dm.day).padStart(2, "0");
+}
+
+function getPromptDateType(sub) {
+    const scopeEl = document.getElementById("grade-prompt-scope");
+    const scope = scopeEl ? scopeEl.value : "auto";
+    if (scope === "lecture") return "lecture";
+    if (scope === "practice") return "practice";
+    if (sub.mode === "practice") return "practice";
+    // auto/all for both: lecture by default for +дата if mode both? prefer practice if only practice
+    return sub.mode === "practice" ? "practice" : "lecture";
+}
+
+// Строки вида: +дата 10.09,11.09,17.09  или  +даты 10.09,11.09
+function parseDateAddLine(line) {
+    const m = String(line || "").trim().match(/^\+\s*дат[аы]?\s+(.+)$/i);
+    if (!m) return null;
+    const parts = m[1].split(/[,;\s]+/).map(x => x.trim()).filter(Boolean);
+    const dates = parts.filter(p => /^\d{1,2}\.\d{1,2}(?:\.\d{2,4})?$/.test(p));
+    if (!dates.length) return { error: "Нет дат в команде: " + line };
+    return { dates };
+}
+
+function applyDateAddCommands(sub, lines, yearHint) {
+    const type = getPromptDateType(sub);
+    if (!sub.dates) sub.dates = [];
+    const added = [];
+    const errors = [];
+    lines.forEach(line => {
+        const parsed = parseDateAddLine(line);
+        if (!parsed) return;
+        if (parsed.error) { errors.push(parsed.error); return; }
+        parsed.dates.forEach(raw => {
+            const iso = dmToIso(raw, yearHint);
+            if (!iso) { errors.push("Плохая дата: " + raw); return; }
+            // не дублируем точно такую же дату+тип
+            const exists = sub.dates.some(d => d.date === iso && d.type === type);
+            if (exists) {
+                added.push({ raw, iso, type, skipped: true });
+                return;
+            }
+            const id = "d_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+            sub.dates.push({
+                id,
+                date: iso,
+                type,
+                note: "",
+                subgroupId: null,
+                lastModified: new Date().toISOString(),
+                lastModifiedBy: currentUser && currentUser.adminType === "deputy" ? "зам" : "староста"
+            });
+            added.push({ raw, iso, type, skipped: false });
+        });
+    });
+    return { added, errors, type };
+}
+
 function buildGradePromptPlan() {
     const sub = (dbData.subjects || []).find(s => s.id === activeSubjectId);
     if (!sub) return { error: "Предмет не выбран" };
-    const lines = document.getElementById("grade-prompt-text").value.split(/\n+/).map(l => l.trim()).filter(Boolean);
-    if (!lines.length) return { error: "Введите хотя бы одну строку" };
+    const allLines = document.getElementById("grade-prompt-text").value.split(/\n+/).map(l => l.trim()).filter(Boolean);
+    if (!allLines.length) return { error: "Введите хотя бы одну строку" };
+    const dateAddLines = allLines.filter(l => parseDateAddLine(l) || /^\+\s*дат/i.test(l));
+    const lines = allLines.filter(l => !parseDateAddLine(l) && !/^\+\s*дат/i.test(l));
     let yearHint = new Date().getFullYear();
+    // для осеннего семестра 2026 из таблицы посещаемости
+    if (yearHint < 2026) yearHint = 2026;
     const ys = (sub.dates || []).map(d => parseInt(String(d.date).slice(0, 4), 10)).filter(Boolean);
     if (ys.length) yearHint = Math.max(...ys);
-    const { dates: allDates, scope } = getPromptScopeDates(sub);
-    if (!allDates.length) return { error: "В выбранном режиме («" + scopeLabel(scope) + "») нет дат" };
-    const rows = [], errors = [];
+
+    // План добавления дат (+дата ...) — на превью не пишем в базу, только показываем
+    const dateAddPreview = [];
+    const dateAddErrors = [];
+    dateAddLines.forEach(line => {
+        const p = parseDateAddLine(line);
+        if (!p) { dateAddErrors.push("Не разобрана команда дат: " + line); return; }
+        if (p.error) { dateAddErrors.push(p.error); return; }
+        const type = getPromptDateType(sub);
+        p.dates.forEach(raw => {
+            const iso = dmToIso(raw, yearHint);
+            if (!iso) { dateAddErrors.push("Плохая дата: " + raw); return; }
+            dateAddPreview.push({ raw, iso, type });
+        });
+    });
+
+    const { dates: scopeDates, scope } = getPromptScopeDates(sub);
+    // виртуальные даты для превью оценок: существующие + новые из +дата
+    const virtualAdds = dateAddPreview.map((x, i) => ({
+        id: "virt_" + i,
+        date: x.iso,
+        type: x.type,
+        note: "",
+        _virtual: true
+    }));
+    const allDates = [...scopeDates, ...virtualAdds].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    if (!allDates.length && !dateAddPreview.length) {
+        return { error: "В выбранном режиме («" + scopeLabel(scope) + "») нет дат. Добавьте через +дата …" };
+    }
+    const rows = [], errors = [...dateAddErrors];
+    if (!lines.length && !dateAddPreview.length) return { error: "Введите команды +дата или строки с оценками" };
     lines.forEach(line => {
         const parsed = parseGradePromptLine(line);
         if (!parsed) return;
@@ -1390,9 +1529,17 @@ function buildGradePromptPlan() {
         const st = findStudentByPromptName(parsed.namePart);
         if (!st) { errors.push("Не найден: " + parsed.namePart); return; }
         if (st.ambiguous) { errors.push("Несколько: " + st.ambiguous.join(", ")); return; }
-        const startKey = parsed.allCols ? "~" : parsed.startRaw;
-        const resolved = resolvePromptDateColumns(allDates, startKey, parsed.endRaw, yearHint);
+        let resolved;
+        if (parsed.specificDates && parsed.specificDates.length) {
+            resolved = resolveSpecificDates(allDates, parsed.specificDates);
+        } else {
+            const startKey = parsed.allCols ? "~" : parsed.startRaw;
+            resolved = resolvePromptDateColumns(allDates, startKey, parsed.endRaw, yearHint);
+        }
         if (resolved.error) { errors.push(st.name + ": " + resolved.error); return; }
+        if (resolved.missing && resolved.missing.length) {
+            errors.push(st.name + ": нет колонок " + resolved.missing.join(", "));
+        }
         const cells = [];
         parsed.grades.forEach((g, i) => {
             if (i >= resolved.cols.length) return;
@@ -1414,7 +1561,7 @@ function buildGradePromptPlan() {
             unusedDates: Math.max(0, resolved.cols.length - parsed.grades.length)
         });
     });
-    return { subId: sub.id, subName: sub.name, scope, rows, errors };
+    return { subId: sub.id, subName: sub.name, scope, rows, errors, dateAddPreview, yearHint };
 }
 function previewGradePrompts() {
     const plan = buildGradePromptPlan();
@@ -1423,11 +1570,24 @@ function previewGradePrompts() {
     const box = document.getElementById("grade-prompt-preview");
     const errBox = document.getElementById("grade-prompt-preview-errors");
     const confirmBtn = document.getElementById("btn-confirm-grade-prompt");
-    confirmBtn.disabled = !plan.rows.length;
-    confirmBtn.style.opacity = plan.rows.length ? "1" : "0.5";
+    const canApply = (plan.rows && plan.rows.length) || (plan.dateAddPreview && plan.dateAddPreview.length);
+    confirmBtn.disabled = !canApply;
+    confirmBtn.style.opacity = canApply ? "1" : "0.5";
     const scopeTxt = scopeLabel(plan.scope || "auto");
-    box.innerHTML = (plan.rows.length ? `<div style="margin-bottom:10px;font-size:12px;color:var(--muted)">Предмет: <b>${plan.subName || ""}</b> · режим: <b>${scopeTxt}</b></div>` : "") + plan.rows.map(r => {
-        const rangeTxt = r.startRaw === "~" ? "все колонки" : ("с " + r.startRaw + (r.endRaw ? " по " + r.endRaw : " и далее"));
+    let dateAddHtml = "";
+    if (plan.dateAddPreview && plan.dateAddPreview.length) {
+        const chips = plan.dateAddPreview.map(d =>
+            `<span style="display:inline-block;margin:2px 4px 2px 0;padding:4px 8px;border-radius:8px;background:#dcfce7;font-weight:700;font-size:12px">${formatDateShort(d.iso)} <span style="font-weight:500;opacity:.75">${d.type === "lecture" ? "лек" : "прак"}</span></span>`
+        ).join("");
+        dateAddHtml = `<div style="margin-bottom:12px;padding:10px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0">
+            <div style="font-weight:700;margin-bottom:6px;color:#15803d">Добавить даты: ${plan.dateAddPreview.length}</div>
+            <div>${chips}</div>
+        </div>`;
+    }
+    box.innerHTML = `<div style="margin-bottom:10px;font-size:12px;color:var(--muted)">Предмет: <b>${plan.subName || ""}</b> · режим: <b>${scopeTxt}</b></div>` + dateAddHtml + plan.rows.map(r => {
+        const rangeTxt = r.startRaw === "~" ? "все колонки"
+            : (String(r.startRaw || "").startsWith("+") ? "даты " + String(r.startRaw).slice(1)
+            : ("с " + r.startRaw + (r.endRaw ? " по " + r.endRaw : " и далее")));
         const chips = r.cells.map(c => {
             const g = c.clear ? "" : c.grade;
             const cls = c.clear ? "" : getGradeClass(g);
@@ -1444,7 +1604,7 @@ function previewGradePrompts() {
             <div style="display:flex;flex-wrap:wrap;align-items:stretch">${chips || '<span style="color:var(--muted)">нет клеток</span>'}</div>
             ${r.skippedGrades ? '<div style="margin-top:6px;font-size:12px;color:#b45309">лишних оценок: ' + r.skippedGrades + '</div>' : ''}
         </div>`;
-    }).join("") || '<div style="color:var(--muted)">Пусто</div>';
+    }).join("") + (!(plan.rows && plan.rows.length) && !(plan.dateAddPreview && plan.dateAddPreview.length) ? '<div style="color:var(--muted)">Пусто</div>' : '');
     if (plan.errors.length) { errBox.style.display = "block"; errBox.textContent = "Ошибки:\n• " + plan.errors.join("\n• "); }
     else { errBox.style.display = "none"; }
     document.getElementById("grade-prompt-step-edit").style.display = "none";
@@ -1452,20 +1612,68 @@ function previewGradePrompts() {
 }
 function confirmApplyGradePrompts() {
     const plan = pendingGradePromptPlan || buildGradePromptPlan();
-    if (plan.error || !plan.rows || !plan.rows.length) return alert("Нечего записывать");
+    if (plan.error) return alert(plan.error);
+    const hasDates = plan.dateAddPreview && plan.dateAddPreview.length;
+    const hasGrades = plan.rows && plan.rows.length;
+    if (!hasDates && !hasGrades) return alert("Нечего записывать");
     const sub = (dbData.subjects || []).find(s => s.id === plan.subId);
     if (!sub) return;
     if (!sub.grades) sub.grades = {};
+    if (!sub.dates) sub.dates = [];
+
+    let datesAdded = 0;
+    const isoToId = {};
+    (sub.dates || []).forEach(d => { isoToId[d.date + "|" + d.type] = d.id; });
+
+    if (hasDates) {
+        plan.dateAddPreview.forEach(d => {
+            const k = d.iso + "|" + d.type;
+            if (isoToId[k]) return;
+            const id = "d_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+            sub.dates.push({
+                id, date: d.iso, type: d.type, note: "", subgroupId: null,
+                lastModified: new Date().toISOString(),
+                lastModifiedBy: currentUser && currentUser.adminType === "deputy" ? "зам" : "староста"
+            });
+            isoToId[k] = id;
+            datesAdded++;
+        });
+        // небольшая пауза id uniqueness
+    }
+
     let applied = 0;
     const touched = new Set();
-    plan.rows.forEach(r => r.cells.forEach(c => {
-        const key = r.studentId + "_" + c.dateId;
-        if (c.clear) delete sub.grades[key]; else sub.grades[key] = c.grade;
-        touched.add(c.dateId); applied++;
-    }));
+    if (hasGrades) {
+        // пересобрать plan после добавления дат, чтобы dateId были реальными
+        const realPlan = buildGradePromptPlan();
+        (realPlan.rows || []).forEach(r => r.cells.forEach(c => {
+            let dateId = c.dateId;
+            if (String(dateId).startsWith("virt_")) {
+                // найти по подписи даты в cells — используем dateLabel через повторный resolve
+                return;
+            }
+            const key = r.studentId + "_" + dateId;
+            if (c.clear) delete sub.grades[key]; else sub.grades[key] = c.grade;
+            touched.add(dateId); applied++;
+        }));
+        // Надёжнее: применить оценки по student + dateLabel match
+        if (applied === 0) {
+            plan.rows.forEach(r => {
+                r.cells.forEach(c => {
+                    const col = (sub.dates || []).find(d => formatDateShort(d.date) === c.dateLabel && (c.typeTag === "лек" ? d.type === "lecture" : d.type !== "lecture"))
+                        || (sub.dates || []).find(d => formatDateShort(d.date) === c.dateLabel);
+                    if (!col) return;
+                    const key = r.studentId + "_" + col.id;
+                    if (c.clear) delete sub.grades[key]; else sub.grades[key] = c.grade;
+                    touched.add(col.id); applied++;
+                });
+            });
+        }
+    }
     touched.forEach(id => touchDateModified(sub, id));
     updateCloudDB(); pendingGradePromptPlan = null; closeModals(); renderAdmin();
-    alert("Записано клеток: " + applied);
+    updatePromptColumnCount();
+    alert((datesAdded ? ("Добавлено дат: " + datesAdded + "\n") : "") + (applied ? ("Записано клеток: " + applied) : (hasGrades ? "Оценки: проверьте даты" : "Готово")));
 }
 
 function buildStudentChips(stId, sub, datesList) {
