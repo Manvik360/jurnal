@@ -112,8 +112,14 @@
         th{background:var(--table-head);font-weight:600;color:var(--muted)}
         td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:var(--card);z-index:2;min-width:160px;max-width:220px;padding:8px 10px}
         th:first-child{background:var(--table-head);z-index:3}
-        .date-header{cursor:pointer;min-width:64px;max-width:88px;padding:6px 4px!important;font-size:12px}
+        .date-header{cursor:grab;min-width:48px;max-width:72px;padding:6px 3px!important;font-size:12px;user-select:none}
         .date-header:hover{background:var(--primary-light)}
+        .date-header.dragging{opacity:.45;cursor:grabbing}
+        .date-header.drag-over{outline:2px dashed var(--primary);outline-offset:-2px}
+        .grade-input.g-empty,.grade-input.g-dash{width:28px!important;min-width:28px!important;max-width:32px;padding:4px 0!important;color:var(--muted);font-weight:500;opacity:.55}
+        .grade-input.g-empty:focus,.grade-input.g-dash:focus{width:42px!important;opacity:1}
+        td:has(.g-empty),td:has(.g-dash){padding:4px 2px!important}
+        .tpl-row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
         .note-indicator{display:block;font-size:10px;color:var(--primary);font-weight:500;max-width:70px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px auto 0}
         .date-modified{display:block;font-size:9px;color:var(--muted);margin-top:3px;font-weight:500;white-space:nowrap}
         .date-modified.has-mod{color:#0f766e}
@@ -186,7 +192,7 @@
         #grade-picker .gp-actions button{flex:1}
         .tg-app input,.tg-app select,.tg-app textarea{font-size:16px!important;-webkit-user-select:text!important;user-select:text!important;touch-action:manipulation}
         .tg-app .login-card{transform:none!important}
-        @media(min-width:1100px){.date-header{min-width:56px}.grade-input{width:38px;font-size:12px}}
+        @media(min-width:1100px){.date-header{min-width:44px}.grade-input{width:36px;font-size:12px}.grade-input.g-empty,.grade-input.g-dash{width:24px!important;min-width:24px!important}}
     </style>
 </head>
 <body>
@@ -370,18 +376,21 @@
         <h3 id="grade-prompt-title">Промпт оценок</h3>
         <div id="grade-prompt-step-edit">
             <div style="margin:0 0 14px;font-size:13px;color:var(--muted);line-height:1.5;background:var(--primary-light);border-radius:12px;padding:12px 14px">
-                <div style="font-weight:700;color:var(--primary);margin-bottom:8px">Как писать</div>
+                <div style="font-weight:700;color:var(--primary);margin-bottom:8px">Примеры (копируй как есть)</div>
                 <div style="font-size:12px;margin-bottom:8px">
-                    <b>+дата 10.09,11.09,17.09</b> — <u>добавить даты</u> в предмет (колонки).<br>
-                    <b>24.09-27.12</b> — оценки с первой даты по вторую.<br>
-                    <b>22.11</b> — оценки с этой даты и дальше.<br>
-                    <b>~</b> — оценки во все колонки, без предела по датам.<br>
-                    <b>Шевелев +24.11,25.11 5,н</b> — оценки только в эти даты.
+                    <b>+дата 10.09,11.09,17.09</b> — создать колонки (одинаковые дни можно дважды).<br>
+                    <b>Иванов все н,-,н,5</b> — оценки во все колонки выбранного режима.<br>
+                    <b>Иванов 22.11 5,н,4</b> — с указанной даты вперёд.<br>
+                    <b>Иванов 10.09-01.10 5,н,4</b> — диапазон дат.<br>
+                    <b>-</b> — пустая клетка (был / без оценки). <b>н</b> — пропуск.
                 </div>
-                <code style="display:block;margin:4px 0 6px;background:var(--card);border:1px solid var(--border);padding:8px 10px;border-radius:8px;color:var(--text)">+дата 10.09,11.09,17.09,24.09,25.09</code>
-                <code style="display:block;margin:4px 0 6px;background:var(--card);border:1px solid var(--border);padding:8px 10px;border-radius:8px;color:var(--text)">Шевелев ~ н,-,н,-,н</code>
-                <code style="display:block;margin:4px 0 8px;background:var(--card);border:1px solid var(--border);padding:8px 10px;border-radius:8px;color:var(--text)">Иванов +24.11,25.11 5,н</code>
-                <div style="font-size:12px">Предмет = <b>текущий</b>. Тип новых дат берётся из режима (лекции/практика). <code>-</code> — пустая клетка.</div>
+                <div class="tpl-row">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="insertPromptTemplate('dates')">Шаблон: +даты</button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="insertPromptTemplate('all_n')">Шаблон: все н</button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="insertPromptTemplate('all_empty')">Шаблон: все пусто</button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="insertPromptTemplate('students')">Список фамилий</button>
+                </div>
+                <div style="font-size:12px;margin-top:8px">Предмет = текущий. Для практики по подгруппам выберите подгруппу выше.</div>
             </div>
             <div class="form-group">
                 <label>Тип занятий</label>
@@ -399,7 +408,7 @@
             </div>
             <div id="grade-prompt-colcount" style="margin:0 0 14px;padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--border);font-size:13px;font-weight:600;color:var(--primary)">Колонок: —</div>
             <div class="form-group"><label>Ввод промптов</label>
-                <textarea id="grade-prompt-text" rows="9" placeholder="Шевелев ~ 5,5,н,н5,&#10;Шевелев +24.11,25.11 5,н&#10;Иванов 22.11-15.12 5,5,н,3"></textarea>
+                <textarea id="grade-prompt-text" rows="9" placeholder="+дата 10.09,11.09,17.09&#10;Иванов все н,-,н,5&#10;Петров 22.11 5,н,4"></textarea>
             </div>
             <div class="modal-footer">
                 <button class="btn btn-outline btn-sm" onclick="closeModals()">Отмена</button>
@@ -609,9 +618,15 @@ function getSingleGradeClass(v) {
     return "";
 }
 function getGradeClass(val) {
+    const raw = String(val || "").trim();
+    if (!raw) return "g-empty";
+    if (raw === "-" || raw === "—" || raw === "–") return "g-dash";
     const tokens = splitGradeTokens(val);
-    if (!tokens.length) return "";
-    if (tokens.length === 1) return getSingleGradeClass(tokens[0]);
+    if (!tokens.length) return "g-empty";
+    if (tokens.length === 1) {
+        if (tokens[0] === "-") return "g-dash";
+        return getSingleGradeClass(tokens[0]);
+    }
     return "g-multi " + tokens.map(getSingleGradeClass).filter(Boolean).join(" ");
 }
 function gradeColor(cls) {
@@ -802,7 +817,9 @@ function buildTableHtml(currentSub, datesList, emptyText, forcedSubgroupId) {
         const noteHtml = d.note ? `<span class="note-indicator" title="${d.note}">📝 ${d.note}</span>` : '<span class="note-indicator">+ заметка</span>';
         const modStr = formatLastModified(d.lastModified);
         const modHtml = modStr ? `<span class="date-modified has-mod" title="${d.lastModifiedBy || ""}">изм. ${modStr}</span>` : '<span class="date-modified">нет изм.</span>';
-        html += `<th class="date-header" onclick="openEditDateModal('${d.id}')"><div>${formatDateShort(d.date)}</div>${noteHtml}${modHtml}</th>`;
+        html += `<th class="date-header" draggable="true" data-date-id="${d.id}" data-sub-id="${currentSub.id}"
+            ondragstart="onDateDragStart(event)" ondragover="onDateDragOver(event)" ondragleave="onDateDragLeave(event)" ondrop="onDateDrop(event)" ondragend="onDateDragEnd(event)"
+            onclick="onDateHeaderClick(event,'${d.id}')"><div>⠿ ${formatDateShort(d.date)}</div>${noteHtml}${modHtml}</th>`;
     });
     html += "</tr></thead><tbody>";
     if (!students.length) {
@@ -832,6 +849,56 @@ function buildTableHtml(currentSub, datesList, emptyText, forcedSubgroupId) {
     }
     html += "</tbody></table></div>";
     return html;
+}
+
+
+let _dragDateId = null, _dragSubId = null, _dateClickIgnore = false;
+function onDateDragStart(e) {
+    const th = e.target.closest("th.date-header");
+    if (!th) return;
+    _dragDateId = th.getAttribute("data-date-id");
+    _dragSubId = th.getAttribute("data-sub-id");
+    th.classList.add("dragging");
+    e.dataTransfer.effectAllowed = "move";
+    try { e.dataTransfer.setData("text/plain", _dragDateId); } catch (err) {}
+}
+function onDateDragOver(e) {
+    e.preventDefault();
+    const th = e.target.closest("th.date-header");
+    if (!th || th.getAttribute("data-date-id") === _dragDateId) return;
+    th.classList.add("drag-over");
+}
+function onDateDragLeave(e) {
+    const th = e.target.closest("th.date-header");
+    if (th) th.classList.remove("drag-over");
+}
+function onDateDragEnd() {
+    document.querySelectorAll("th.date-header").forEach(th => th.classList.remove("dragging", "drag-over"));
+    _dragDateId = null; _dragSubId = null;
+}
+function onDateDrop(e) {
+    e.preventDefault();
+    const th = e.target.closest("th.date-header");
+    if (!th || !_dragDateId) return;
+    const targetId = th.getAttribute("data-date-id");
+    const subId = th.getAttribute("data-sub-id") || _dragSubId;
+    th.classList.remove("drag-over");
+    if (!targetId || targetId === _dragDateId) return;
+    const sub = (dbData.subjects || []).find(s => s.id === subId);
+    if (!sub || !sub.dates) return;
+    const from = sub.dates.findIndex(d => d.id === _dragDateId);
+    const to = sub.dates.findIndex(d => d.id === targetId);
+    if (from < 0 || to < 0) return;
+    const [item] = sub.dates.splice(from, 1);
+    sub.dates.splice(to, 0, item);
+    _dateClickIgnore = true;
+    updateCloudDB();
+    renderAdmin();
+}
+function onDateHeaderClick(e, dateId) {
+    if (_dateClickIgnore) { _dateClickIgnore = false; return; }
+    // не открывать модалку если только что был drag
+    openEditDateModal(dateId);
 }
 
 function renderSubgroupFilter() {
@@ -889,7 +956,7 @@ function renderAdmin() {
     if (settingsBtn) settingsBtn.style.display = isStarosta() ? "inline-block" : "none";
     renderSubgroupFilter();
 
-    const dates = [...(currentSub.dates || [])].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    const dates = [...(currentSub.dates || [])];
     let sectionsHtml = "";
     if (currentSub.mode === "both") {
         const lectures = dates.filter(d => d.type === "lecture");
@@ -1390,6 +1457,8 @@ function findStudentByPromptName(namePart) {
 }
 function parseGradePromptLine(line) {
     line = String(line || "").trim();
+    // чат/markdown часто экранирует тильду: \~ → ~
+    line = line.replace(/\\~/g, "~").replace(/\~/g, "~");
     if (!line || line.startsWith("#")) return null;
 
     // Режим точных дат: Фамилия +24.11,25.11,01.12 5,н,4
@@ -1402,10 +1471,11 @@ function parseGradePromptLine(line) {
         return { namePart: mPlus[1].trim(), specificDates: dateList, allCols: false, startRaw: "+" + dateList.join(","), endRaw: null, grades };
     }
 
-    // ~ / дата / дата-дата
-    const m = line.match(/^(.+?)\s+(~|～|(\d{1,2}\.\d{1,2}(?:\.\d{2,4})?)(?:\s*-\s*(\d{1,2}\.\d{1,2}(?:\.\d{2,4})?))?)\s+(.+)$/);
+    // ~ / все / * / дата / дата-дата
+    const m = line.match(/^(.+?)\s+(~|～|\*|все|(\d{1,2}\.\d{1,2}(?:\.\d{2,4})?)(?:\s*-\s*(\d{1,2}\.\d{1,2}(?:\.\d{2,4})?))?)\s+(.+)$/i);
     if (!m) return { error: "Не разобрана: " + line };
-    const allCols = m[2] === "~" || m[2] === "～";
+    const tok = String(m[2] || "").toLowerCase();
+    const allCols = tok === "~" || tok === "～" || tok === "*" || tok === "все";
     const startRaw = allCols ? "~" : m[3];
     const endRaw = allCols ? null : (m[4] || null);
     const grades = tokenizePromptGrades(m[5]);
@@ -1442,6 +1512,30 @@ function updatePromptColumnCount() {
     const more = dates.length > 14 ? "…" : "";
     el.innerHTML = "Колонок сейчас: <b>" + dates.length + "</b> · <b>" + scopeLabel(scope) + "</b> · " + sgName +
         (dates.length ? "<div style=\"margin-top:6px;font-size:11px;font-weight:500;color:var(--muted);line-height:1.4\">" + list + more + "</div>" : "<div style=\"margin-top:6px;font-size:12px;font-weight:500;color:var(--muted)\">Пока пусто — добавьте через +дата …</div>");
+}
+function insertPromptTemplate(kind) {
+    const ta = document.getElementById("grade-prompt-text");
+    if (!ta) return;
+    const sub = (dbData.subjects || []).find(s => s.id === activeSubjectId);
+    const { dates } = sub ? getPromptScopeDates(sub) : { dates: [] };
+    const n = Math.max(dates.length, 1);
+    const students = dbData.students || [];
+    let block = "";
+    if (kind === "dates") {
+        block = "+дата 10.09,11.09,17.09,24.09";
+    } else if (kind === "all_n") {
+        const marks = Array(n).fill("н").join(",");
+        block = students.slice(0, 5).map(s => (s.name.split(/\s+/)[0] + " все " + marks)).join("\n");
+        if (!students.length) block = "Иванов все " + marks;
+    } else if (kind === "all_empty") {
+        const marks = Array(n).fill("-").join(",");
+        block = students.slice(0, 5).map(s => (s.name.split(/\s+/)[0] + " все " + marks)).join("\n");
+        if (!students.length) block = "Иванов все " + marks;
+    } else if (kind === "students") {
+        block = students.map(s => s.name.split(/\s+/)[0] + " все ").join("\n");
+    }
+    ta.value = (ta.value ? ta.value.replace(/\s*$/, "") + "\n" : "") + block;
+    ta.focus();
 }
 function openGradePromptModal() {
     if (!canUseGradePrompts()) return alert("Режим промптов недоступен");
@@ -1497,15 +1591,14 @@ function getPromptScopeDates(sub) {
     const scopeEl = document.getElementById("grade-prompt-scope");
     const scope = scopeEl ? scopeEl.value : "lecture";
     const sgId = getPromptSubgroupId();
-    let dates = [...(sub.dates || [])].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    // сохраняем порядок колонок как в данных (можно менять перетаскиванием)
+    let dates = [...(sub.dates || [])];
     if (scope === "lecture") {
         dates = dates.filter(d => d.type === "lecture");
     } else {
         dates = dates.filter(d => d.type !== "lecture");
         if (sgId) dates = dates.filter(d => d.subgroupId === sgId);
         else if (sub.practiceBySubgroups) {
-            // «вся группа» при подгруппах: только даты без подгруппы (общие), не смешиваем
-            // если нужны все — без фильтра; но для промпта лучше не мешать таблицы
             dates = dates.filter(d => !d.subgroupId);
         }
     }
@@ -1604,16 +1697,17 @@ function buildGradePromptPlan() {
         });
     });
 
-    const { dates: scopeDates, scope } = getPromptScopeDates(sub);
-    // виртуальные даты для превью оценок: существующие + новые из +дата
+    const { dates: scopeDates, scope, sgId } = getPromptScopeDates(sub);
+    // порядок колонок = порядок в журнале + новые даты в конце (как в списке +дата)
     const virtualAdds = dateAddPreview.map((x, i) => ({
         id: "virt_" + i,
         date: x.iso,
         type: x.type,
+        subgroupId: x.subgroupId || null,
         note: "",
         _virtual: true
     }));
-    const allDates = [...scopeDates, ...virtualAdds].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    const allDates = [...scopeDates, ...virtualAdds];
     if (!allDates.length && !dateAddPreview.length) {
         return { error: "В выбранном режиме («" + scopeLabel(scope) + "») нет дат. Добавьте через +дата …" };
     }
@@ -1776,10 +1870,25 @@ function confirmApplyGradePrompts() {
     alert((datesAdded ? ("Добавлено дат: " + datesAdded + "\n") : "") + (applied ? ("Записано клеток: " + applied) : (hasGrades ? "Оценки: проверьте даты" : "Готово")));
 }
 
+function getStudentSubgroupIds(stId) {
+    return (dbData.subgroups || []).filter(sg => (sg.studentIds || []).includes(stId)).map(sg => sg.id);
+}
+function filterPracticeDatesForStudent(sub, dates, stId) {
+    const prac = (dates || []).filter(d => d.type !== "lecture");
+    if (!sub.practiceBySubgroups) return prac;
+    const mySgs = getStudentSubgroupIds(stId);
+    if (!mySgs.length) {
+        // не в подгруппе — только даты без подгруппы
+        return prac.filter(d => !d.subgroupId);
+    }
+    return prac.filter(d => d.subgroupId && mySgs.includes(d.subgroupId));
+}
 function buildStudentChips(stId, sub, datesList) {
     return (datesList || []).map(d => {
-        const val = (sub.grades && sub.grades[stId + "_" + d.id]) || "—";
-        return `<div class="grade-chip"><div class="d">${formatDateShort(d.date)}</div><div class="v ${getGradeClass(val)}">${val || "—"}</div>${d.note ? `<div class="n">${d.note}</div>` : ""}</div>`;
+        const val = (sub.grades && sub.grades[stId + "_" + d.id]) || "";
+        const show = val || "—";
+        const cls = getGradeClass(val);
+        return `<div class="grade-chip"><div class="d">${formatDateShort(d.date)}</div><div class="v ${cls}">${show === "-" ? "·" : show}</div>${d.note ? `<div class="n">${d.note}</div>` : ""}</div>`;
     }).join("") || '<span style="color:var(--muted);font-size:13px">Нет дат</span>';
 }
 function renderStudentView() {
@@ -1793,16 +1902,20 @@ function renderStudentView() {
         let body = "";
         if (sub.mode === "both") {
             const lectures = dates.filter(d => d.type === "lecture");
-            const practices = dates.filter(d => d.type !== "lecture");
+            const practices = filterPracticeDatesForStudent(sub, dates, stId);
             const ls = calcStudentStats(sub, stId, lectures);
             const ps = calcStudentStats(sub, stId, practices);
-            body = `<div class="student-stats"><span class="pill">Лек. проп. ${ls.absences}</span><span class="pill">Прак. ср. ${ps.avgText}</span><span class="pill abs">Прак. проп. ${ps.absences}</span></div>
+            const sgNames = (dbData.subgroups || []).filter(sg => (sg.studentIds || []).includes(stId)).map(sg => sg.name).join(", ");
+            body = `<div class="student-stats"><span class="pill">Лек. проп. ${ls.absences}</span><span class="pill">Прак. ср. ${ps.avgText}</span><span class="pill abs">Прак. проп. ${ps.absences}</span>${sgNames ? `<span class="pill">${sgNames}</span>` : ""}</div>
                 <div class="student-sub-row"><span class="student-sub-label" style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase">Лекции</span><div class="grades-list">${buildStudentChips(stId, sub, lectures)}</div></div>
-                <div class="student-sub-row" style="margin-top:12px"><span class="student-sub-label" style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase">Практика</span><div class="grades-list">${buildStudentChips(stId, sub, practices)}</div></div>`;
+                <div class="student-sub-row" style="margin-top:12px"><span class="student-sub-label" style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase">Практика${sgNames ? " · " + sgNames : ""}</span><div class="grades-list">${buildStudentChips(stId, sub, practices)}</div></div>`;
         } else {
-            const st = calcStudentStats(sub, stId, dates);
-            body = `<div class="student-stats"><span class="pill">Ср. ${st.avgText}</span><span class="pill abs">Проп. ${st.absences}</span></div>
-                <div class="grades-list">${buildStudentChips(stId, sub, dates)}</div>`;
+            let list = dates;
+            if (sub.practiceBySubgroups) list = filterPracticeDatesForStudent(sub, dates, stId);
+            const st = calcStudentStats(sub, stId, list);
+            const sgNames = (dbData.subgroups || []).filter(sg => (sg.studentIds || []).includes(stId)).map(sg => sg.name).join(", ");
+            body = `<div class="student-stats"><span class="pill">Ср. ${st.avgText}</span><span class="pill abs">Проп. ${st.absences}</span>${sgNames ? `<span class="pill">${sgNames}</span>` : ""}</div>
+                <div class="grades-list">${buildStudentChips(stId, sub, list)}</div>`;
         }
         card.innerHTML = `<h3><span>${sub.name}</span><span class="badge" style="font-size:10px">${sub.mode === "practice" ? "Практика" : "Лек+Прак"}</span></h3>${body}`;
         grid.appendChild(card);
